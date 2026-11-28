@@ -1,3 +1,4 @@
+import {budgetView, budgetTotals, updateBudget} from './budget.js';
 import {formats, collateralPage, drawProof} from './collaterals.js';
 import {
   roles,
@@ -99,13 +100,19 @@ function render() {
     ['Q&A', 'Anonymous question · presenter moderation']
   ].map(([name, detail]) => row('<b>' + name + '</b><div class="sub">' + detail + '</div>', badge('Demo v1'))).join(''));
   else if (page === 'Review queue') {
-    const pending = list.filter(e => e.status === 'Review');
-    html = panel('Events awaiting review', pending.map(e => row('<b>' + esc(e.name) + '</b><p>' + esc(e.goal) + '</p><div class="sub">' + esc([e.date, e.venue, e.level, e.access, e.modules.join(', ') || 'Presentation only'].join(' · ')) + '</div>', button('Approve', 'approve', e.id) + button('Return to organiser', 'reject', e.id, true))).join('') || empty('No events are waiting for review.'));
+    const final = role === 'Marketing admin';
+    const pending = list.filter(e => e.status === (final ? 'Admin review' : 'Review'));
+    html = panel(final ? 'Final approval for publication' : 'Compliance review', pending.map(e => {
+      const details = '<h3>'+esc(e.name)+'</h3><p>'+esc(e.goal)+'</p><div class="sub">'+esc([e.date,e.zone,e.venue,e.level,e.access,e.modules.join(', ')||'Presentation only'].join(' · '))+'</div>';
+      const approve = final ? 'Approve and publish' : 'Forward to admin';
+      return '<section class="review-event" data-budget-version="'+(e.budget?.version||0)+'">'+details+(final ? budgetView(e) : '')+
+        '<div class="actions">'+button(approve,final?'publish':'approve',e.id)+button('Return to organiser','reject',e.id,true)+'</div></section>';
+    }).join('') || empty('No events are waiting for this review.'));
   } else if (page === 'Administration') {
     html = panel('Workspace previews', Object.entries(roles).map(([r, views]) => row(esc(r), esc(views.join(' · ')))).join('')) + panel('Audit history', [...db.audit].reverse().map(a => row(esc(a.action) + ' · ' + esc(db.events.find(e => e.id === a.event)?.name), esc(a.role) + ' · ' + esc(new Date(a.at).toLocaleString()))).join('') || empty('No changes recorded.'));
   } else if (e) {
     if (!linked) html = '<label class="picker">Selected event<select id="picker">' + list.map(x => `<option value="${esc(x.id)}" ${e.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('') + '</select></label>';
-    html += page === 'Print collaterals' ? collateralPage(e, collateralKind) : page === 'Participant hub' ? participant(e, db) : staffPage(page, e, db, role, assignment);
+    html += page === 'Event budget' ? (role === 'Event organiser' ? budgetView(e,true) : panel('Expense details · '+e.name,budgetView(e))) : page === 'Print collaterals' ? collateralPage(e, collateralKind) : page === 'Participant hub' ? participant(e, db) : staffPage(page, e, db, role, assignment);
   } else html = empty(linked ? 'This event is unavailable in this browser demo.' : 'No events assigned to this workspace.');
   $('#app').innerHTML = html;
   if (page === 'Event builder') showStep();
@@ -208,7 +215,7 @@ function withWriteLock(action) {
 }
 document.addEventListener('click', ev => {
   const action = ev.target.closest('button')?.dataset.action;
-  const mutations = ['approve', 'reject', 'advance', 'cancel', 'toggle', 'activity', 'moderate', 'selfcheck', 'check', 'withdraw-education', 'withdraw-request'];
+  const mutations = ['remove-expense','publish','approve', 'reject', 'advance', 'cancel', 'toggle', 'activity', 'moderate', 'selfcheck', 'check', 'withdraw-education', 'withdraw-request'];
   if (mutations.includes(action)) return withWriteLock(() => click(ev));
   click(ev);
 });
@@ -224,6 +231,7 @@ function click(ev) {
     v = b.dataset.value;
   if (!a) return;
   // Refresh before writes so open tabs act on current attendance and session state.
+  if (a === 'budget') return go('Event budget');
   if (a === 'collaterals') return go('Print collaterals');
   if (a === 'collateral-format' && Object.hasOwnProperty.call(formats, v)) {
     collateralKind = v;
@@ -261,8 +269,17 @@ function click(ev) {
     current = v;
     return go('Event details');
   }
-  if (a === 'approve' || a === 'reject') {
-    e = events().find(x => x.id === v && x.status === 'Review');
+  if (a === 'remove-expense') {
+    if (role !== 'Event organiser' || page !== 'Event budget' || !e?.budget || e.budget.version !== Number(b.dataset.version)) return render();
+    const expense = e.budget.expenses.find(x => x.id === v);
+    if (!expense || !confirm('Remove this expense from the event budget?')) return;
+    e.budget.expenses = e.budget.expenses.filter(x => x.id !== v);
+    e.budget.version++;
+    audit('Removed expense · '+expense.description);
+  } else if (['approve','reject','publish'].includes(a)) {
+    const final = role === 'Marketing admin';
+    if (!(final || role === 'Compliance reviewer') || (a === 'publish' && !final) || (a === 'approve' && final)) return;
+    e = events().find(x => x.id === v && x.status === (final ? 'Admin review' : 'Review'));
     if (!e || page !== 'Review queue') return render();
     current = e.id;
     if (a === 'reject') {
@@ -272,7 +289,15 @@ function click(ev) {
       transition(e, 'Draft');
     } else {
       e.reason = '';
-      transition(e, 'Approved');
+      if (final) {
+        if (Number(b.closest('.review-event')?.dataset.budgetVersion) !== (e.budget?.version||0)) {
+          render();
+          return message('The expense details have changed. Review the latest figures before publishing.');
+        }
+        e.publicationApproval = {role, at:new Date().toISOString(), budget:budgetTotals(e), version:e.budget?.version||0};
+        audit('Final approval for publication');
+      }
+      transition(e, final ? 'Published' : 'Admin review');
     }
   } else if (!e) return;
   else if (a === 'edit' && e.status === 'Draft') {
@@ -281,7 +306,6 @@ function click(ev) {
   } else if (a === 'advance') {
     const next = {
       Draft: 'Review',
-      Approved: 'Published',
       Published: 'Live',
       Live: 'Completed',
       Completed: 'Follow-up',
@@ -352,7 +376,11 @@ function submit(f) {
     e = selected(),
     p = e && personFor(e, db);
   let note = 'Saved.';
-  if (f.id === 'collateral-editor') {
+  if (f.dataset.budget) {
+    if (!e || e.id !== f.dataset.event || role !== 'Event organiser' || page !== 'Event budget') return;
+    try { audit(updateBudget(e,f,d)); } catch (err) { return message(err.message); }
+    note = 'Event budget saved.';
+  } else if (f.id === 'collateral-editor') {
     const kind = f.dataset.kind;
     if (page !== 'Print collaterals' || !roles[role].includes(page) || !e || e.id !== f.dataset.event || !Object.hasOwnProperty.call(formats,kind)) return;
     e.collaterals ||= {};
@@ -509,7 +537,8 @@ document.addEventListener('input', ev => {
 window.addEventListener('storage', ev => {
   if (ev.key === storageKey) {
     db = read();
-    if (page !== 'Event builder' && page !== 'Print collaterals') render();
+    if (page !== 'Event builder' && page !== 'Print collaterals' && page !== 'Event budget') render();
+    else if (page === 'Event budget' && role === 'Marketing admin') render();
     else if (page === 'Print collaterals' && selected() && $('#collateral-editor')) drawProof(selected(), $('#collateral-editor'));
   }
 });

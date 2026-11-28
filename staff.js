@@ -37,14 +37,13 @@ export function builder(templateIndex, draft) {
 export function manage(e) {
   const next = {
     Draft: 'Submit for review',
-    Approved: 'Publish event',
     Published: 'Start live session',
     Live: 'Complete session',
     Completed: 'Start follow-up',
     'Follow-up': 'Archive event'
   };
   const editable = e.status === 'Draft';
-  return button('Manage print collaterals','collaterals','',true) + panel(e.name, badge(e.status) + `<p>${esc(e.goal)}</p><dl>${Object.entries({'Session':readableDate(e.date)+' · '+e.zone,'Venue':e.venue,'Experience':e.level+' · '+e.language,'Team':[e.owner,e.presenter,...e.branches].join(' · '),'Capacity':e.capacity,'Access':e.access,'Agenda':e.modules.join(' → ')||'Presentation and feedback','Template version':e.version}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` + (e.reason ? '<p>Reviewer note · ' + esc(e.reason) + '</p>' : '') + '<div class="actions">' + (editable ? button('Edit draft', 'edit', '', true) + button('Preview invitation', 'preview', '', true) : '') + (next[e.status] ? button(next[e.status], 'advance') : '') + (['Published', 'Live'].includes(e.status) ? button(e.open ? 'Close registration' : 'Open registration', 'toggle', '', true) + button('Participant link and QR', 'share', '', true) : '') + (['Draft', 'Review', 'Approved', 'Published', 'Live'].includes(e.status) ? button('Cancel event', 'cancel', '', true) : '') + '</div>') + (e.status === 'Published' ? panel('Schedule change', '<form id="reschedule">' + field('Revised start date and time', 'date', e.date, 'datetime-local') + '<button>Reschedule event</button></form>') : '');
+  return button('Event budget','budget','',true) + button('Manage print collaterals','collaterals','',true) + panel(e.name, badge(e.status) + `<p>${esc(e.goal)}</p><dl>${Object.entries({'Session':readableDate(e.date)+' · '+e.zone,'Venue':e.venue,'Experience':e.level+' · '+e.language,'Team':[e.owner,e.presenter,...e.branches].join(' · '),'Capacity':e.capacity,'Access':e.access,'Agenda':e.modules.join(' → ')||'Presentation and feedback','Template version':e.version}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` + (e.reason ? '<p>Reviewer note · ' + esc(e.reason) + '</p>' : '') + '<div class="actions">' + (editable ? button('Edit draft', 'edit', '', true) + button('Preview invitation', 'preview', '', true) : '') + (next[e.status] ? button(next[e.status], 'advance') : '') + (['Published', 'Live'].includes(e.status) ? button(e.open ? 'Close registration' : 'Open registration', 'toggle', '', true) + button('Participant link and QR', 'share', '', true) : '') + (['Draft', 'Review', 'Admin review', 'Published', 'Live'].includes(e.status) ? button('Cancel event', 'cancel', '', true) : '') + '</div>') + (e.status === 'Published' ? panel('Schedule change', '<form id="reschedule">' + field('Revised start date and time', 'date', e.date, 'datetime-local') + '<button>Reschedule event</button></form>') : '');
 }
 export function staffPage(page, e, db, role, assignment) {
   const rows = k => db[k].filter(r => r.event === e.id);

@@ -24,8 +24,8 @@ export const templates = [{
   theme: 'Service education'
 }];
 export const roles = {
-  'Marketing admin': ['Overview', 'Events', 'Event builder', 'Print collaterals', 'Templates', 'Tool library', 'Review queue', 'Communications', 'Analytics', 'Administration'],
-  'Event organiser': ['Events', 'Event builder', 'Print collaterals', 'Templates', 'Communications'],
+  'Marketing admin': ['Overview', 'Events', 'Event builder', 'Event budget', 'Print collaterals', 'Templates', 'Tool library', 'Review queue', 'Communications', 'Analytics', 'Administration'],
+  'Event organiser': ['Events', 'Event builder', 'Event budget', 'Print collaterals', 'Templates', 'Communications'],
   'Compliance reviewer': ['Review queue'],
   'Branch coordinator': ['Attendance desk', 'Requests'],
   'Presenter': ['Presenter console', 'Projector'],
@@ -77,7 +77,10 @@ export function seed() {
 }
 export const storageKey = 'geojit-engage-v2';
 export function read() {
-  return JSON.parse(localStorage.getItem(storageKey) || 'null') || seed()
+  const db = JSON.parse(localStorage.getItem(storageKey) || 'null') || seed();
+  // Previously approved drafts still need the new final decision.
+  for (const event of db.events) if (event.status === 'Approved') event.status = 'Admin review';
+  return db;
 }
 export const uid = () => crypto.randomUUID();
 export const openForRegistration = e => ['Published', 'Live'].includes(e.status) && e.open;
@@ -94,7 +97,7 @@ export function visibleEvents(db, role, assignment) {
     if (role === 'Branch coordinator') return e.branches.includes(assignment);
     if (role === 'Event organiser') return e.owner === assignment;
     if (role === 'Presenter') return e.presenter === assignment;
-    if (role === 'Participant') return !['Draft', 'Review', 'Approved'].includes(e.status);
+    if (role === 'Participant') return !['Draft', 'Review', 'Admin review'].includes(e.status);
     if (role === 'RM / executive') return db.leads.some(l => l.event === e.id && l.owner === 'Demo executive');
     return true;
   });

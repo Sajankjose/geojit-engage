@@ -797,3 +797,12 @@ dialog canvas {
     font-size: 12px
   }
 }
+
+.ledger-scroll {overflow-x:auto;max-width:100%;margin:16px 0}
+.ledger {width:100%;text-align:left;border-collapse:collapse}
+.ledger td,.ledger th {padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ledger th {font-weight:600}
+.ledger td:nth-last-child(-n+2) {white-space:nowrap}
+.review-event {padding:16px 0;border-top:1px solid var(--line)}
+.panel details {margin:12px 0}
+.panel summary {color:var(--pressed);font-weight:600;cursor:pointer}
