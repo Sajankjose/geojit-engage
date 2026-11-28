@@ -24,8 +24,8 @@ export const templates = [{
   theme: 'Service education'
 }];
 export const roles = {
-  'Marketing admin': ['Overview', 'Events', 'Event builder', 'Templates', 'Tool library', 'Review queue', 'Communications', 'Analytics', 'Administration'],
-  'Event organiser': ['Events', 'Event builder', 'Templates', 'Communications'],
+  'Marketing admin': ['Overview', 'Events', 'Event builder', 'Print collaterals', 'Templates', 'Tool library', 'Review queue', 'Communications', 'Analytics', 'Administration'],
+  'Event organiser': ['Events', 'Event builder', 'Print collaterals', 'Templates', 'Communications'],
   'Compliance reviewer': ['Review queue'],
   'Branch coordinator': ['Attendance desk', 'Requests'],
   'Presenter': ['Presenter console', 'Projector'],

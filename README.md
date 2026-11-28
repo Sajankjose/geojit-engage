@@ -27,3 +27,9 @@ The UI uses the Geojit logo from the refined Fundamental Research email template
 - D365 and MoEngage are simulated. No messages are sent. The English interface records English or Malayalam as the session language. Sample copy, the service catalog and the educational reflection require content review before a pilot.
 - The existing Supabase SQL is an unconnected starter schema. Production milestones include authenticated participant access, server-enforced event and branch permissions, secure invitation links, cross-device realtime, approved integrations, consent retention and content sign-off.
 - This prototype uses a separate storage namespace from Eventora. Earlier Eventora demo records remain in their original namespace.
+
+## Event print collaterals
+
+In **Event organiser → Events → Manage → Manage print collaterals**, choose a backdrop banner (6 × 4 ft landscape), one-page invitation (A4), leaflet (A5) or standee (2 × 6 ft). Marketing can also open this workspace. Each template uses the Geojit logo, event title, learning objective, date and venue. The organiser can override the headline or message and see the artwork change immediately.
+
+Use **Save collateral** to retain the copy, print quantity and production status for that event and format. Use **Print / Save PDF** to export the current preview at its specified page size. Quantity is for tracking the print order. The PDF contains one design page. Review the physical page size when sending the file to the printer.

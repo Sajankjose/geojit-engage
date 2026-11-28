@@ -1,3 +1,4 @@
+import {formats, collateralPage, drawProof} from './collaterals.js';
 import {
   roles,
   templates,
@@ -59,6 +60,7 @@ function message(text) {
   $('#notice').textContent = text;
 }
 let step = 0;
+let collateralKind = 'banner';
 
 function go(target) {
   step = 0;
@@ -103,10 +105,19 @@ function render() {
     html = panel('Workspace previews', Object.entries(roles).map(([r, views]) => row(esc(r), esc(views.join(' · ')))).join('')) + panel('Audit history', [...db.audit].reverse().map(a => row(esc(a.action) + ' · ' + esc(db.events.find(e => e.id === a.event)?.name), esc(a.role) + ' · ' + esc(new Date(a.at).toLocaleString()))).join('') || empty('No changes recorded.'));
   } else if (e) {
     if (!linked) html = '<label class="picker">Selected event<select id="picker">' + list.map(x => `<option value="${esc(x.id)}" ${e.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('') + '</select></label>';
-    html += page === 'Participant hub' ? participant(e, db) : staffPage(page, e, db, role, assignment);
+    html += page === 'Print collaterals' ? collateralPage(e, collateralKind) : page === 'Participant hub' ? participant(e, db) : staffPage(page, e, db, role, assignment);
   } else html = empty(linked ? 'This event is unavailable in this browser demo.' : 'No events assigned to this workspace.');
   $('#app').innerHTML = html;
   if (page === 'Event builder') showStep();
+  const editor = $('#collateral-editor');
+  document.body.classList.toggle('print-collateral', !!editor);
+  if (editor) {
+    drawProof(e, editor);
+    document.fonts.ready.then(() => { if (editor.isConnected) drawProof(e, editor); });
+  } else {
+    $('#collateral-size').textContent = '';
+    $('#collateral-sheet').replaceChildren();
+  }
 }
 
 function showStep() {
@@ -213,6 +224,19 @@ function click(ev) {
     v = b.dataset.value;
   if (!a) return;
   // Refresh before writes so open tabs act on current attendance and session state.
+  if (a === 'collaterals') return go('Print collaterals');
+  if (a === 'collateral-format' && Object.hasOwnProperty.call(formats, v)) {
+    collateralKind = v;
+    return render();
+  }
+  if (a === 'collateral-print') {
+    const editor = $('#collateral-editor');
+    if (editor?.reportValidity()) {
+      drawProof(selected(), editor);
+      window.print();
+    }
+    return;
+  }
   if (a === 'next') return nextStep();
   if (a === 'back') {
     step = Math.max(0, step - 1);
@@ -328,7 +352,16 @@ function submit(f) {
     e = selected(),
     p = e && personFor(e, db);
   let note = 'Saved.';
-  if (f.id === 'reschedule' && e && e.status === 'Published') {
+  if (f.id === 'collateral-editor') {
+    const kind = f.dataset.kind;
+    if (page !== 'Print collaterals' || !roles[role].includes(page) || !e || e.id !== f.dataset.event || !Object.hasOwnProperty.call(formats,kind)) return;
+    e.collaterals ||= {};
+    const version = e.collaterals[kind]?.version || 0;
+    if (version !== Number(f.dataset.version)) return message('This collateral was updated in another tab. Reopen the format to load the saved version.');
+    e.collaterals[kind] = {headline:d.headline.trim(),copy:d.copy.trim(),quantity:Number(d.quantity),stage:d.stage,version:version+1};
+    audit('Saved '+formats[kind].name+' · '+d.stage);
+    note = formats[kind].name+' saved for '+e.name+'.';
+  } else if (f.id === 'reschedule' && e && e.status === 'Published') {
     e.date = d.date;
     e.revision = (e.revision || 0) + 1;
     db.people.filter(p => p.event === current).forEach(p => queue(db, current, p.id, 'Rescheduled · revision ' + e.revision));
@@ -470,10 +503,14 @@ function submit(f) {
   render();
   message(note);
 }
+document.addEventListener('input', ev => {
+  if (ev.target.form?.id === 'collateral-editor') drawProof(selected(), ev.target.form);
+});
 window.addEventListener('storage', ev => {
   if (ev.key === storageKey) {
     db = read();
-    if (page !== 'Event builder') render();
+    if (page !== 'Event builder' && page !== 'Print collaterals') render();
+    else if (page === 'Print collaterals' && selected() && $('#collateral-editor')) drawProof(selected(), $('#collateral-editor'));
   }
 });
 render();
