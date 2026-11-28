@@ -1,22 +1,29 @@
-# Eventora — v0.1 local interaction prototype
+# Geojit Engage
 
-Independent event experience platform. Working name only; trademark/domain checks pending.
+A browser-based v0.2 prototype for Geojit's investor awareness and client engagement events. Three pilot templates cover a simple investor awareness programme, corporate financial wellness and product and service familiarisation.
 
-## Run
-Serve this folder with `python -m http.server 8000` and open http://localhost:8000. For GitHub Pages, open Settings > Pages > Deploy from a branch > main / root. The static frontend has no build step. Never enter real participant information in demo mode.
+## Run locally
 
-## Try the flow
-1. Create an event draft, select archetype, audience, experience level, venue, timezone and activities.
-2. Events > Publish > Open participant hub. Register with fictional data. Download the calendar file (demo duration one hour).
-3. Check in, go live via Events, and use Presenter console to activate a poll or financial reflection. Return to participant hub to respond.
-4. Submit a question, an explicit assistance request, and feedback. Review the support, leads and analytics workspaces.
-5. Settings resets browser demo data.
+Serve the repository root with `python -m http.server 8000` and visit `http://localhost:8000`. The application uses native JavaScript modules and local assets. No install, build, credentials or backend provisioning is required. Use fictional details for all previews.
 
-## Boundaries
-LocalStorage only; sessionStorage identifies the demo participant; tabs on the same browser origin update via storage events. No cross-device sync, real authentication, tenant isolation, public event URLs, QR code generation, real message sending, CRM, or Supabase connection. Role workspaces are navigation previews, not authorization. Quiz is a placeholder confidence poll and financial reflection is a one-question example, not a validated FFT. No actual calendar provider integration beyond ICS export. No production use.
+## Stakeholder walkthrough
 
-## Supabase next steps
-The schema in supabase/schema.sql is a starter migration, not a connected database. RLS is enabled and deliberately denies client access by default. Before live use implement Supabase Auth, organization onboarding, event-level role assignments, secure participant registration/check-in endpoints, tenant-scoped RLS, consistency checks across relationships, audit logs, retention/deletion, aggregate-only presenter views, Realtime subscriptions, and tests for cross-tenant access. Use publishable key only in frontend; service role and messaging provider secrets must remain server-side (Edge Functions). Add event-specific duration, localization, configurable forms/activities, approved templates, private event access, consent evidence and idempotent outbox delivery. Use provider adapters for MoEngage, email, CRM and calendar.
+1. Open **Marketing admin → Overview** and choose a pilot template. Set the learning objective, schedule, capacity, access, team and ordered activities. A simple IAP can run with no live tools.
+2. Save the draft, select **Manage**, preview the invitation and submit it for review. In **Compliance reviewer**, approve the event or return it with a reason. Marketing or the assigned organiser can publish the approved version.
+3. Open **Participant link and QR**. Keep the invitation in a second tab on the same browser. Register, download the calendar and check in. The attendance desk also supports assisted walk-ins. Use the assignment selector to preview a different branch.
+4. From **Events**, start the session. Switch to **Presenter** to launch an activity. The participant tab updates automatically. The presenter can moderate questions before they appear in **Projector**.
+5. In corporate wellness, complete the six-question reflection. Answers are processed in the participant tab. The takeaway stays in session storage. The shared workspace stores a completion marker. In P&S familiarisation, exploring a service gives a takeaway and creates no assistance request.
+6. Submit feedback or separately request help. The participant chooses a branch and agrees to contact. The branch assigns the request to the demo executive. Review outcomes in **Analytics** and simulated triggers in **Communications**.
+7. Reschedule a published event to revise its calendar and log notifications. Cancel an event to close registration and suppress pending reminders. Completed events can move to follow-up and archive.
 
-## Product scope roadmap
-Multi-tenant SaaS with platform operator, organization admin, organizer, support team, presenter, lead manager, participant and optional host. Configurable essential / interactive / immersive experience. Industry packs for financial wellness, conferences, training, product familiarization, community events and thematic workshops. Before/during/after event orchestration, configurable communications, consented lead routing and objective-specific analytics.
+## Design
+
+The UI uses the Geojit logo from the refined Fundamental Research email templates and the semantic palette, radii, focus states and Radio Canada Big typeface used in the Geojit Wealth Story design-system implementation. The font is bundled locally under its accompanying SIL Open Font License. The local QR encoder uses Kazuhiko Arase's QRCode implementation distributed with qrcode-terminal.
+
+## Prototype boundaries
+
+- The eight role previews and assignment selectors demonstrate intended views. They provide no authenticated access control. Anyone with access to the browser profile can inspect or alter the demo data.
+- Events, fictional registrations, consent records, aggregate activity data and simulated deliveries use local storage. Participant identity and private takeaways use session storage. Sample invitation URLs resolve in fresh browsers. Newly created events and live changes are shared only between tabs in the same browser profile and origin.
+- D365 and MoEngage are simulated. No messages are sent. The English interface records English or Malayalam as the session language. Sample copy, the service catalog and the educational reflection require content review before a pilot.
+- The existing Supabase SQL is an unconnected starter schema. Production milestones include authenticated participant access, server-enforced event and branch permissions, secure invitation links, cross-device realtime, approved integrations, consent retention and content sign-off.
+- This prototype uses a separate storage namespace from Eventora. Earlier Eventora demo records remain in their original namespace.

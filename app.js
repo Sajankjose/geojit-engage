@@ -1,17 +1,479 @@
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const seed=[{id:'demo-1',name:'Financial confidence workshop',type:'Financial wellness',audience:'Employees',level:'Interactive',format:'In-person',date:'2027-01-15T15:00',zone:'Asia/Kolkata',venue:'Learning centre',capacity:80,team:'Central support',status:'Published',activity:'',modules:['Live poll','Financial fitness','Q&A']},{id:'demo-2',name:'Product discovery masterclass',type:'Product education',audience:'Existing customers',level:'Essential',format:'Online',date:'2027-01-20T10:00',zone:'Europe/London',venue:'Online',capacity:100,team:'Customer success',status:'Draft',activity:'',modules:['Q&A']}];
-let db;try{db=JSON.parse(localStorage.getItem('eventora-v1'))||{events:seed,people:[],responses:[],leads:[],feedback:[],questions:[]}}catch{db={events:seed,people:[],responses:[],leads:[],feedback:[],questions:[]}};let current=db.events[0]?.id, page='Overview';const save=()=>localStorage.setItem('eventora-v1',JSON.stringify(db));const e=()=>db.events.find(x=>x.id===current);const rows=k=>db[k].filter(x=>x.event===current);const id=()=>crypto.randomUUID();const pages=['Overview','Events','Event builder','Participant hub','Presenter console','On-site support','Leads','Communications','Analytics','Settings'];
-const card=(t,b)=>`<section class="card"><h2>${t}</h2>${b}</section>`, btn=(t,a,sec=false)=>`<button ${sec?'class="secondary"':''} data-action="${a}">${t}</button>`, field=(n,l,type='text',v='')=>`<label for="${n}">${l}</label><input id="${n}" name="${n}" type="${type}" value="${esc(v)}" required>`, select=(n,l,opts,v)=>`<label for="${n}">${l}</label><select id="${n}" name="${n}">${opts.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
-function go(p){page=p;render()}function render(){if(!e()&&db.events.length)current=db.events[0].id;$('#nav').innerHTML=pages.map(p=>`<button class="${p===page?'active':''}" data-page="${p}">${p}</button>`).join('');$('#heading').textContent=page;let x=e(), h='';let picker=x?`<div class="card">${select('eventpick','Selected event',db.events.map(z=>z.id),current).replace(/<option[^>]*>.*?<\/option>/g,(m)=>{let z=db.events.find(z=>m.includes('>'+z.id+'<'));return z?`<option value="${esc(z.id)}" ${z.id===current?'selected':''}>${esc(z.name)}</option>`:m})}</div>`:'';
-if(page==='Overview'){h=`<div class="hero"><small>YOUR EVENT OPERATING SYSTEM</small><h2>Beyond events.<br><em>Meaningful experiences.</em></h2><p>Plan, connect, engage and nurture — in one workspace.</p>${btn('Build an event','new')}</div><div class="grid">${[['Events',db.events.length],['Registrations',db.people.length],['Checked in',db.people.filter(p=>p.checked).length],['Assistance requests',db.leads.length]].map(([k,v])=>`<div class="card"><div class="muted">${k}</div><div class="metric">${v}</div></div>`).join('')}</div>`+eventList()}
-if(page==='Events')h=eventList();
-if(page==='Event builder')h=card('Design your event',`<form id="create">${field('name','Event name')}${select('type','Event archetype',['General awareness','Beginner education','Product education','Thematic workshop','Financial wellness','Customer meetup','Conference','Training','Community event'])}${field('audience','Target audience')}${select('level','Experience level',['Essential','Interactive','Immersive'])}${select('format','Format',['In-person','Online','Hybrid'])}${field('date','Local start date & time','datetime-local')}${field('zone','IANA time zone','text','Asia/Kolkata')}${field('venue','Venue or meeting link')}${field('capacity','Capacity','number','50')}${field('team','Support team / branch')}<label>Engagement modules</label>${['Live poll','Quiz','Financial fitness','Q&A','Feedback'].map(m=>`<label><input type="checkbox" name="modules" value="${m}"> ${m}</label>`).join('')}<button>Create draft</button></form>`);
-if(page==='Participant hub'&&x){let p=rows('people').find(z=>z.id===sessionStorage.getItem('participant-'+current));h=picker+`<div class="participant"><div class="hero"><small>${esc(x.type)} · ${esc(x.format)}</small><h2>${esc(x.name)}</h2><p>${esc(x.date.replace('T',' '))} · ${esc(x.zone)}<br>${esc(x.venue)}</p>${btn('Add to calendar','calendar')}</div>`;if(!p)h+=card('Reserve your spot',x.status==='Published'||x.status==='Live'?`<form id="register">${field('name','Full name')}${field('email','Email','email')}${field('interest','What would you like to learn?')}<label><input type="checkbox" name="consent" required> I agree to event-related communication.</label><button>Register</button></form>`:'Registration is not open.');else{h+=card('Welcome, '+esc(p.name),p.checked?'You are checked in.':btn('Check in','selfcheck'));if(x.activity==='Live poll'||x.activity==='Quiz')h+=card(x.activity,`<form id="poll">${select('answer','How confident are you about this topic?',['Getting started','Some confidence','Very confident'])}<button>Submit response</button></form>`);if(x.activity==='Financial fitness')h+=card('Private financial fitness reflection',`<form id="fitness">${select('answer','Do you have an emergency savings plan?',['Not yet','In progress','Yes'])}<button>View my next step</button></form><div id="result"></div>`);h+=card('Ask a question',`<form id="question"><label>Anonymous to presenter (demo)</label><textarea name="text" required></textarea><button>Submit question</button></form>`)+card('Request assistance',`<form id="lead">${field('topic','What help would you like?')}<label><input type="checkbox" name="consent" required> I agree to be contacted about this request.</label><button>Request support</button></form>`)+card('Feedback',`<form id="feedback">${select('rating','How useful was this event?',['5','4','3','2','1'])}<label>Comments</label><textarea name="text"></textarea><button>Submit feedback</button></form>`)}h+='</div>'}
-if(page==='Presenter console'&&x)h=picker+card('Live session',`<p><span class="tag">${esc(x.status)}</span> ${esc(x.name)}</p><p>Active activity: <b>${esc(x.activity||'None')}</b></p><div class="actions">${x.modules.filter(m=>['Live poll','Quiz','Financial fitness'].includes(m)).map(m=>btn('Launch '+m,'activity:'+m)).join('')}${btn('End activity','activity:',true)}</div><p>${rows('people').filter(p=>p.checked).length} checked in · ${rows('responses').length} poll responses</p>`)+card('Anonymous questions',rows('questions').map(q=>`<p>${esc(q.text)}</p>`).join('')||'No questions yet.')+card('Poll results',['Getting started','Some confidence','Very confident'].map(a=>`<div class="line">${a}<b>${rows('responses').filter(r=>r.answer===a).length}</b></div>`).join(''));
-if(page==='On-site support'&&x)h=picker+card('Attendance desk',rows('people').map(p=>`<div class="line"><div><b>${esc(p.name)}</b><br><span class="muted">${esc(p.email)}</span></div>${p.checked?'Checked in':btn('Check in','check:'+p.id)}</div>`).join('')||'No registrations yet.');
-if(page==='Leads'&&x)h=picker+card('Consented assistance requests',rows('leads').map(l=>`<div class="line"><div><b>${esc(l.topic)}</b><br>${esc(l.name)} · ${esc(l.email)}<br>${esc(l.owner)} · ${esc(l.status)}</div>${l.status!=='Completed'?btn('Advance status','lead:'+l.id):''}</div>`).join('')||'No requests yet.');
-if(page==='Communications'&&x)h=picker+card('Journey templates · simulation', ['Registration confirmation','Calendar invitation','24-hour reminder','Thank you / no-show','Requested assistance','Learning follow-up'].map((t,i)=>`<div class="line"><div><b>${t}</b><br><span class="muted">${['Registration','Registration','Before start','After event','Explicit consent','Separate opt-in required'][i]}</span></div><span class="tag">Not connected</span></div>`).join(''));
-if(page==='Analytics'&&x)h=picker+`<div class="grid">${[['Registered',rows('people').length],['Attended',rows('people').filter(p=>p.checked).length],['Poll responses',rows('responses').length],['Feedback',rows('feedback').length],['Requests',rows('leads').length]].map(([t,v])=>card(t,`<div class="metric">${v}</div>`)).join('')}</div>`+card('Feedback',rows('feedback').map(f=>`<div class="line">${esc(f.rating)} / 5 · ${esc(f.text)}</div>`).join('')||'No feedback yet.');
-if(page==='Settings')h=card('Environment',`<p>This prototype runs in local demo mode. No real personal data should be entered. Supabase schema is included separately; authentication and production integrations are not connected.</p>${btn('Reset demo data','reset',true)}`);$('#app').innerHTML=h||'No event selected.';}
-function eventList(){return card('Your events',db.events.map(x=>`<div class="line"><div><b>${esc(x.name)}</b><br><span class="muted">${esc(x.type)} · ${esc(x.date.replace('T',' '))} · ${esc(x.level)}</span></div><div class="actions"><span class="tag">${esc(x.status)}</span>${btn('Open','open:'+x.id,true)}${x.status==='Draft'?btn('Publish','status:'+x.id):x.status==='Published'?btn('Go live','status:'+x.id):x.status==='Live'?btn('Complete','status:'+x.id):''}</div></div>`).join(''))}
-document.addEventListener('click',ev=>{let b=ev.target.closest('button');if(!b)return;if(b.dataset.page)return go(b.dataset.page);let a=b.dataset.action;if(b.id==='new'||a==='new')return go('Event builder');if(!a)return;let [k,...rest]=a.split(':'),v=rest.join(':');if(k==='open'){current=v;go('Participant hub')}if(k==='status'){let z=db.events.find(x=>x.id===v);z.status={Draft:'Published',Published:'Live',Live:'Completed'}[z.status];}if(k==='activity')e().activity=v;if(k==='check')db.people.find(p=>p.id===v).checked=true;if(k==='selfcheck')db.people.find(p=>p.id===sessionStorage.getItem('participant-'+current)).checked=true;if(k==='lead'){let l=db.leads.find(l=>l.id===v);l.status={New:'Assigned',Assigned:'Contacted',Contacted:'Completed'}[l.status]}if(k==='reset'&&confirm('Reset local demo?')){localStorage.removeItem('eventora-v1');sessionStorage.clear();location.reload();return}if(k==='calendar'){let x=e(),dt=x.date.replace(/[-:]/g,'')+'00', safe=s=>String(s).replace(/[\r\n]/g,' ').replace(/[,;\\]/g,'\\$&');if(!/^[A-Za-z0-9_+\-/]+$/.test(x.zone))return alert('Invalid time zone');let blob=new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Eventora//Demo//EN\r\nBEGIN:VEVENT\r\nUID:${x.id}@eventora.demo\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').split('.')[0]}Z\r\nDTSTART;TZID=${x.zone}:${dt}\r\nDURATION:PT1H\r\nSUMMARY:${safe(x.name)}\r\nLOCATION:${safe(x.venue)}\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:'text/calendar'});let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='event.ics';link.click();URL.revokeObjectURL(link.href)}save();render()});document.addEventListener('change',ev=>{if(ev.target.id==='eventpick'){current=ev.target.value;render()}});document.addEventListener('submit',ev=>{ev.preventDefault();let f=ev.target,d=Object.fromEntries(new FormData(f)),p=rows('people').find(z=>z.id===sessionStorage.getItem('participant-'+current));if(f.id==='create'){try{new Intl.DateTimeFormat('en',{timeZone:d.zone})}catch{return alert('Enter a valid IANA time zone')};if(+d.capacity<1)return alert('Capacity must be positive');current=id();db.events.push({...d,id:current,capacity:+d.capacity,status:'Draft',activity:'',modules:new FormData(f).getAll('modules')});page='Events'}if(f.id==='register'){if(rows('people').length>=e().capacity)return alert('Event is full');let existing=rows('people').find(p=>p.email.toLowerCase()===d.email.toLowerCase());if(existing)return alert('Already registered in this demo');let pid=id();db.people.push({...d,event:current,id:pid,checked:false});sessionStorage.setItem('participant-'+current,pid)}if(f.id==='poll'){if(db.responses.some(r=>r.event===current&&r.person===p.id&&r.activity===e().activity))return alert('Already responded');db.responses.push({event:current,person:p.id,activity:e().activity,answer:d.answer})}if(f.id==='fitness'){$('#result').textContent=d.answer==='Yes'?'Review your plan periodically.':'Explore emergency savings basics at your own pace.';return}if(f.id==='question')db.questions.push({event:current,text:d.text});if(f.id==='lead')db.leads.push({event:current,id:id(),name:p.name,email:p.email,topic:d.topic,owner:e().team,status:'New'});if(f.id==='feedback')db.feedback.push({event:current,rating:d.rating,text:d.text});save();render();if(f.id!=='create'&&f.id!=='register')alert('Saved in this browser demo.')});window.addEventListener('storage',()=>{db=JSON.parse(localStorage.getItem('eventora-v1'))||db;render()});render();
+import {
+  roles,
+  templates,
+  branches,
+  visibleEvents,
+  read,
+  storageKey,
+  uid,
+  queue,
+  calendar,
+  openForRegistration,
+  fitness
+} from './model.js';
+import {
+  esc,
+  button,
+  panel,
+  badge,
+  empty,
+  row
+} from './ui.js';
+import {
+  templateCards,
+  eventList,
+  overview,
+  builder,
+  manage,
+  staffPage
+} from './staff.js';
+import {
+  participant,
+  personFor
+} from './participant.js';
+const $ = s => document.querySelector(s);
+const linked = new URLSearchParams(location.search).get('event');
+let db = read(),
+  role = linked ? 'Participant' : 'Marketing admin',
+  page = roles[role][0],
+  current = linked || db.events[0].id,
+  editing = null,
+  templateIndex = 0;
+const assignments = {
+  'Branch coordinator': branches,
+  'Presenter': ['Demo educator', 'Regional educator'],
+  'Event organiser': ['Demo organiser', 'Regional organiser']
+};
+let assignment = '';
+const events = () => visibleEvents(db, role, assignment);
+const selected = () => events().find(e => e.id === current);
+const audit = (action) => db.audit.push({
+  event: current,
+  role,
+  action,
+  at: new Date().toISOString()
+});
+const save = () => localStorage.setItem(storageKey, JSON.stringify(db));
+
+function message(text) {
+  $('#notice').textContent = text;
+}
+let step = 0;
+
+function go(target) {
+  step = 0;
+  if (!roles[role].includes(target) && !(target === 'Event details' && roles[role].includes('Events'))) return;
+  page = target;
+  message('');
+  render();
+  window.scrollTo(0, 0);
+}
+
+function render() {
+  const scopes = assignments[role] || [];
+  if (!scopes.includes(assignment)) assignment = scopes[0] || '';
+  $('#scope').hidden = $('#scope-label').hidden = !scopes.length;
+  $('#scope').innerHTML = scopes.map(s => `<option ${assignment===s?'selected':''}>${s}</option>`).join('');
+  const list = events();
+  if (!list.some(e => e.id === current) && !linked) current = list[0]?.id;
+  const e = selected();
+  $('#role').innerHTML = Object.keys(roles).map(r => `<option ${r===role?'selected':''}>${esc(r)}</option>`).join('');
+  $('#role').disabled = !!linked;
+  $('#nav').innerHTML = roles[role].filter(p => p !== 'Event builder').map(p => `<button class="${p===page||(p==='Events'&&page==='Event details')?'active':''}" data-page="${p}">${p}</button>`).join('');
+  $('#context').textContent = role + ' workspace';
+  $('#heading').textContent = page === 'Overview' ? 'Event overview' : page;
+  $('#new').hidden = !roles[role].includes('Event builder') || page === 'Event builder';
+  let html = '';
+  if (page === 'Overview') html = overview(db, list);
+  else if (page === 'Events') html = panel('Event portfolio', eventList(list));
+  else if (page === 'Event details' && e) html = manage(e);
+  else if (page === 'Event builder') html = builder(templateIndex, editing ? db.events.find(e => e.id === editing) : null);
+  else if (page === 'Templates') html = templateCards();
+  else if (page === 'Tool library') html = panel('Pilot activities', [
+    ['Live poll', 'Confidence check · aggregate responses'],
+    ['Quiz', 'Market history · instant learning feedback'],
+    ['FFT Quick Check', 'Six reflections · private educational takeaway'],
+    ['Service discovery', 'Flip, FundsGenie and MyGeojit · private takeaway'],
+    ['Q&A', 'Anonymous question · presenter moderation']
+  ].map(([name, detail]) => row('<b>' + name + '</b><div class="sub">' + detail + '</div>', badge('Demo v1'))).join(''));
+  else if (page === 'Review queue') {
+    const pending = list.filter(e => e.status === 'Review');
+    html = panel('Events awaiting review', pending.map(e => row('<b>' + esc(e.name) + '</b><p>' + esc(e.goal) + '</p><div class="sub">' + esc([e.date, e.venue, e.level, e.access, e.modules.join(', ') || 'Presentation only'].join(' · ')) + '</div>', button('Approve', 'approve', e.id) + button('Return to organiser', 'reject', e.id, true))).join('') || empty('No events are waiting for review.'));
+  } else if (page === 'Administration') {
+    html = panel('Workspace previews', Object.entries(roles).map(([r, views]) => row(esc(r), esc(views.join(' · ')))).join('')) + panel('Audit history', [...db.audit].reverse().map(a => row(esc(a.action) + ' · ' + esc(db.events.find(e => e.id === a.event)?.name), esc(a.role) + ' · ' + esc(new Date(a.at).toLocaleString()))).join('') || empty('No changes recorded.'));
+  } else if (e) {
+    if (!linked) html = '<label class="picker">Selected event<select id="picker">' + list.map(x => `<option value="${esc(x.id)}" ${e.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('') + '</select></label>';
+    html += page === 'Participant hub' ? participant(e, db) : staffPage(page, e, db, role, assignment);
+  } else html = empty(linked ? 'This event is unavailable in this browser demo.' : 'No events assigned to this workspace.');
+  $('#app').innerHTML = html;
+  if (page === 'Event builder') showStep();
+}
+
+function showStep() {
+  const form = $('#builder');
+  [...form.querySelectorAll('section')].forEach((section, i) => section.hidden = i !== step);
+  [...form.querySelectorAll('.steps li')].forEach((el, i) => i === step ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'));
+  form.querySelector('[data-action=back]').hidden = !step;
+  form.querySelector('[data-action=next]').hidden = step === 2;
+  form.querySelector('[type=submit]').hidden = step !== 2;
+}
+
+function nextStep() {
+  const invalid = $('#builder section:not([hidden])').querySelector(':invalid');
+  if (invalid) return invalid.reportValidity();
+  const f = $('#builder');
+  if (step === 1 && f.elements.access.value === 'Invitation only' && !f.elements.code.value.trim()) return message('Enter an invitation code.');
+  if (step === 1 && f.elements.format.value !== 'In-person' && !/^https:\/\//i.test(f.elements.venue.value)) return message('Enter the HTTPS meeting link in the venue field.');
+  step = Math.min(2, step + 1);
+  showStep();
+  message('');
+  $('#builder section:not([hidden]) input, #builder section:not([hidden]) select')?.focus();
+
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'role') {
+    role = ev.target.value;
+    editing = null;
+    go(roles[role][0]);
+  }
+  if (ev.target.id === 'scope') {
+    assignment = ev.target.value;
+    message('');
+    render();
+  }
+  if (ev.target.id === 'picker') {
+    current = ev.target.value;
+    message('');
+    render();
+  }
+  if (ev.target.name === 'type' && page === 'Event builder') {
+    const t = templates.find(t => t.type === ev.target.value),
+      f = ev.target.form;
+    for (const k of ['name', 'goal', 'theme', 'audience', 'level']) f.elements[k].value = t[k];
+    for (const el of f.querySelectorAll('[name=modules]')) el.checked = t.modules.includes(el.value);
+  }
+});
+
+function suppress(e, person, trigger) {
+  db.outbox.filter(m => m.event === e.id && (!person || m.person === person) && m.trigger === trigger).forEach(m => m.state = 'Suppressed');
+}
+
+function share(e) {
+  const url = new URL(location.href);
+  url.search = '';
+  url.searchParams.set('event', e.id);
+  const box = document.createElement('dialog');
+  box.innerHTML = '<h2>Participant invitation</h2><p>This demo link opens sample events on any browser. Newly created events are stored on this browser only.</p><canvas aria-label="Event invitation QR code"></canvas><p><a href="' + esc(url.href) + '" target="_blank" rel="noopener">Open participant hub ↗</a></p><label>Invitation URL<input readonly value="' + esc(url.href) + '"></label><form method="dialog"><button>Close</button></form>';
+  const qr = new window.EventQR(-1, 1);
+  qr.addData(url.href);
+  qr.make();
+  const c = box.querySelector('canvas'),
+    size = qr.getModuleCount(),
+    scale = 5;
+  c.width = c.height = (size + 8) * scale;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#022f2d';
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++)
+      if (qr.isDark(y, x)) ctx.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+  document.body.append(box);
+  box.addEventListener('close', () => box.remove());
+  box.showModal();
+}
+
+function transition(e, status) {
+  e.status = status;
+  if (status !== 'Live') e.open = status === 'Published';
+  e.activity = '';
+  audit(status);
+  if (status === 'Cancelled') suppress(e, null, 'Event reminder');
+  if (status === 'Completed') db.people.filter(p => p.event === e.id).forEach(p => queue(db, e.id, p.id, p.checked ? 'Thank-you and resources' : 'Alternate resources'));
+}
+
+function withWriteLock(action) {
+  return navigator.locks ? navigator.locks.request(storageKey, action) : action();
+}
+document.addEventListener('click', ev => {
+  const action = ev.target.closest('button')?.dataset.action;
+  const mutations = ['approve', 'reject', 'advance', 'cancel', 'toggle', 'activity', 'moderate', 'selfcheck', 'check', 'withdraw-education', 'withdraw-request'];
+  if (mutations.includes(action)) return withWriteLock(() => click(ev));
+  click(ev);
+});
+
+function click(ev) {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.page) {
+    editing = null;
+    return go(b.dataset.page);
+  }
+  const a = b.dataset.action,
+    v = b.dataset.value;
+  if (!a) return;
+  // Refresh before writes so open tabs act on current attendance and session state.
+  if (a === 'next') return nextStep();
+  if (a === 'back') {
+    step = Math.max(0, step - 1);
+    showStep();
+    return;
+  }
+  if (a === 'move-up') {
+    const item = b.closest('.agenda-item'),
+      prev = item.previousElementSibling;
+    if (prev?.classList.contains('agenda-item')) item.parentElement.insertBefore(item, prev);
+    return;
+  }
+  db = read();
+  let e = selected();
+  const p = e && personFor(e, db);
+  if (a === 'template') {
+    templateIndex = Number(v);
+    editing = null;
+    return go('Event builder');
+  }
+  if (a === 'manage') {
+    current = v;
+    return go('Event details');
+  }
+  if (a === 'approve' || a === 'reject') {
+    e = events().find(x => x.id === v && x.status === 'Review');
+    if (!e || page !== 'Review queue') return render();
+    current = e.id;
+    if (a === 'reject') {
+      const reason = prompt('Reason for returning this event');
+      if (!reason?.trim()) return;
+      e.reason = reason;
+      transition(e, 'Draft');
+    } else {
+      e.reason = '';
+      transition(e, 'Approved');
+    }
+  } else if (!e) return;
+  else if (a === 'edit' && e.status === 'Draft') {
+    editing = e.id;
+    return go('Event builder');
+  } else if (a === 'advance') {
+    const next = {
+      Draft: 'Review',
+      Approved: 'Published',
+      Published: 'Live',
+      Live: 'Completed',
+      Completed: 'Follow-up',
+      'Follow-up': 'Archived'
+    } [e.status];
+    if (!next) return render();
+    transition(e, next);
+  } else if (a === 'cancel') {
+    if (!confirm('Cancel this event and suppress pending reminders?')) return;
+    transition(e, 'Cancelled');
+  } else if (a === 'toggle') {
+    e.open = !e.open;
+    audit(e.open ? 'Registration opened' : 'Registration closed');
+  } else if (a === 'preview') {
+    const box = document.createElement('dialog');
+    box.innerHTML = panel(e.name, badge('Participant preview') + '<p>' + esc(e.goal) + '</p><p>' + esc([e.date, e.zone, e.venue, e.language].join(' · ')) + '</p><p>' + esc(e.modules.join(' → ') || 'Presentation and feedback') + '</p>') + '<form method="dialog"><button>Close</button></form>';
+    document.body.append(box);
+    box.addEventListener('close', () => box.remove());
+    box.showModal();
+    return;
+  } else if (a === 'share') return share(e);
+  else if (a === 'activity' && e.status === 'Live' && (!v || e.modules.includes(v))) {
+    e.activity = v;
+    audit(v ? 'Launched ' + v : 'Activity ended');
+  } else if (a === 'moderate') {
+    const q = db.questions.find(q => q.id === v && q.event === current);
+    if (q) {
+      q.approved = true;
+      audit('Question approved for projector');
+    }
+  } else if (a === 'selfcheck' || a === 'check') {
+    const who = a === 'selfcheck' ? p : db.people.find(p => p.event === current && p.id === v);
+    if (who && ['Published', 'Live'].includes(e.status) && (a === 'selfcheck' || (who.branch || e.branches[0]) === assignment)) who.checked = true;
+  } else if (a === 'withdraw-education' && p) {
+    p.education = false;
+    p.educationWithdrawn = new Date().toISOString();
+    suppress(e, p.id, 'Education follow-up');
+  } else if (a === 'withdraw-request' && p) {
+    const l = db.leads.find(l => l.id === v && l.person === p.id && l.event === current);
+    if (l) {
+      l.status = 'Withdrawn';
+      l.withdrawn = new Date().toISOString();
+      suppress(e, l.id, 'Assistance acknowledgement / D365 handoff');
+    }
+  } else if (a === 'calendar') {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([calendar(e)], {
+      type: 'text/calendar'
+    }));
+    link.download = 'geojit-engage.ics';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    return;
+  }
+  save();
+  render();
+}
+document.addEventListener('submit', ev => {
+  if (!ev.target.id) return;
+  ev.preventDefault();
+  withWriteLock(() => submit(ev.target));
+});
+
+function submit(f) {
+  db = read();
+  const data = new FormData(f),
+    d = Object.fromEntries(data),
+    e = selected(),
+    p = e && personFor(e, db);
+  let note = 'Saved.';
+  if (f.id === 'reschedule' && e && e.status === 'Published') {
+    e.date = d.date;
+    e.revision = (e.revision || 0) + 1;
+    db.people.filter(p => p.event === current).forEach(p => queue(db, current, p.id, 'Rescheduled · revision ' + e.revision));
+    audit('Event rescheduled');
+    note = 'Schedule updated. Participants can download the revised calendar.';
+  } else if (f.id === 'builder') {
+    if (!roles[role].includes('Event builder')) return;
+    if (step < 2) return nextStep();
+    const assigned = data.getAll('branches'),
+      modules = data.getAll('modules');
+    if (!assigned.length) return message('Select at least one branch.');
+    if (d.access === 'Invitation only' && !d.code.trim()) return message('Enter an invitation code.');
+    if (!d.name.trim() || !d.venue.trim() || !d.goal.trim()) return message('Enter an event title, venue and learning objective.');
+    if (['Online', 'Hybrid'].includes(d.format) && !/^https:\/\//i.test(d.venue)) return message('Enter the HTTPS meeting link in the venue field.');
+    const previous = editing && db.events.find(x => x.id === editing && x.status === 'Draft');
+    if (editing && !previous) return message('The event is no longer a draft.');
+    current = previous?.id || uid();
+    const draft = {
+      ...d,
+      id: current,
+      status: 'Draft',
+      open: false,
+      activity: '',
+      capacity: Number(d.capacity),
+      duration: Number(d.duration),
+      branches: assigned,
+      modules,
+      version: 1
+    };
+    if (previous) Object.assign(previous, draft);
+    else db.events.push(draft);
+    audit('Draft saved');
+    editing = null;
+    page = 'Events';
+    note = 'Event saved as a draft.';
+  } else if (!e) return;
+  else if (['register', 'walkin'].includes(f.id)) {
+    const walk = f.id === 'walkin';
+    if (!(walk ? ['Published', 'Live'].includes(e.status) : openForRegistration(e))) return message('Registration is closed.');
+    if (!walk && e.access === 'Invitation only' && d.code !== e.code) return message('Check the invitation code.');
+    if (!d.name.trim()) return message('Enter a fictional name.');
+    const roster = db.people.filter(p => p.event === current),
+      email = d.email.trim().toLowerCase();
+    if (roster.some(p => p.email === email)) return message('This email is already registered for the event.');
+    if (roster.length >= e.capacity) return message('This event is full.');
+    const branch = walk ? assignment : e.branches[roster.length % e.branches.length];
+    const person = {
+      id: uid(),
+      branch,
+      event: current,
+      name: d.name.trim(),
+      email,
+      interest: d.interest || '',
+      client: d.client || '',
+      checked: walk,
+      walk,
+      education: !!d.education,
+      consentVersion: 'event-v1',
+      consented: new Date().toISOString()
+    };
+    db.people.push(person);
+    if (!walk) sessionStorage.setItem('engage-person-' + current, person.id);
+    queue(db, current, person.id, 'Registration confirmation');
+    queue(db, current, person.id, 'Event reminder');
+    if (person.education) queue(db, current, person.id, 'Education follow-up');
+    note = walk ? 'Walk-in checked in.' : 'Your registration is confirmed.';
+  } else if (f.id === 'update-request') {
+    const l = db.leads.find(l => l.event === current && l.id === f.dataset.id);
+    if (!l || !['Branch coordinator', 'RM / executive'].includes(role) || l.status === 'Withdrawn') return render();
+    l.status = d.status;
+    if (d.status === 'Assigned') l.owner = 'Demo executive';
+    audit('Request ' + d.status);
+  } else if (!p || role !== 'Participant' || e.status === 'Cancelled') return;
+  else if (['answer', 'fitness', 'service'].includes(f.id)) {
+    const allowed = {
+      answer: ['Live poll', 'Quiz'],
+      fitness: ['FFT Quick Check'],
+      service: ['Service discovery']
+    };
+    if (!p.checked || e.status !== 'Live' || !allowed[f.id].includes(e.activity)) return message('This activity has ended.');
+    if (db.responses.some(r => r.event === current && r.person === p.id && r.activity === e.activity)) return message('You have already completed this activity.');
+    if (f.id === 'fitness') {
+      const answered = fitness.filter((_, i) => d['q' + i] !== 'Choose or skip').length;
+      if (!answered) return message('Choose an answer to get a reflection, or skip this activity.');
+      const index = fitness.findIndex((_, i) => ['Working on it', 'Not yet'].includes(d['q' + i]));
+      const next = index < 0 ? 'Revisit one of these habits at your next monthly review.' : fitness[index][1];
+      sessionStorage.setItem('engage-result-' + p.id, 'You reflected on ' + answered + ' of six habits. ' + next);
+    }
+    if (f.id === 'service') sessionStorage.setItem('engage-result-' + p.id, {
+      Flip: 'Flip is the trading platform. Explore its watchlist and order history in the service demo.',
+      FundsGenie: 'FundsGenie is the mutual fund platform. Explore the portfolio view in the service demo.',
+      MyGeojit: 'MyGeojit is the account services portal. Explore the reports and statements section.'
+    } [d.service]);
+    db.responses.push({
+      event: current,
+      person: p.id,
+      activity: e.activity,
+      answer: d.answer || ''
+    });
+    note = e.activity === 'Quiz' ? 'A historical chart shows a price history.' : 'Your activity is complete.';
+  } else if (f.id === 'request') {
+    if (d.method === 'Phone' && !d.phone.trim()) return message('Enter a callback number or select email.');
+    if (db.leads.some(l => l.event === current && l.person === p.id && !['Withdrawn', 'Closed', 'Resolved', 'Converted'].includes(l.status))) return message('Your request is already in the queue.');
+    const lead = {
+      id: uid(),
+      event: current,
+      person: p.id,
+      name: p.name,
+      email: p.email,
+      ...d,
+      owner: 'Branch coordinator',
+      status: 'New',
+      consentVersion: 'assistance-v1',
+      consented: new Date().toISOString()
+    };
+    db.leads.push(lead);
+    queue(db, current, lead.id, 'Assistance acknowledgement / D365 handoff');
+    note = 'Your request is with the ' + d.branch + ' coordinator.';
+  } else if (f.id === 'question') {
+    if (!p.checked || e.status !== 'Live' || !e.modules.includes('Q&A') || !d.text.trim()) return;
+    db.questions.push({
+      id: uid(),
+      event: current,
+      text: d.text.trim(),
+      approved: false
+    });
+    note = 'Question submitted for moderation.';
+  } else if (f.id === 'feedback') {
+    if (!p.checked || db.feedback.some(x => x.event === current && x.person === p.id)) return render();
+    if ([d.rating, d.clarity, d.confidence].some(v => !['1', '2', '3', '4', '5'].includes(v))) return message('Choose a rating for each question.');
+    db.feedback.push({
+      event: current,
+      person: p.id,
+      ...d
+    });
+    note = 'Thank you for your feedback.';
+  }
+  save();
+  render();
+  message(note);
+}
+window.addEventListener('storage', ev => {
+  if (ev.key === storageKey) {
+    db = read();
+    if (page !== 'Event builder') render();
+  }
+});
+render();

@@ -1,1 +1,799 @@
-:root{--carbon:#101114;--mist:#EEF0F2;--electric:#2547E8;--violet:#5F31C4;--lime:#C6F04A;--steel:#55606D}*{box-sizing:border-box}body{margin:0;background:var(--mist);color:var(--carbon);font:15px/1.5 Inter,system-ui,sans-serif}aside{position:fixed;inset:0 auto 0 0;width:242px;background:var(--carbon);color:var(--mist);padding:28px 18px;display:flex;flex-direction:column}.logo{font-size:27px;font-weight:800;letter-spacing:-1.5px;margin-bottom:44px}.logo b{background:var(--lime);color:var(--carbon);display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;margin-right:7px}.logo span{color:var(--lime)}small{font-size:11px;letter-spacing:1px;font-weight:700}aside small{color:#b9bec5}nav{display:grid;gap:5px;margin-top:14px}nav button{background:transparent;color:var(--mist);text-align:left;font-weight:500}nav button.active{background:#303239;color:var(--lime)}.foot{margin-top:auto;font-size:13px}main{margin-left:242px;padding:32px 40px;max-width:1600px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:10px}h1{font-size:34px;letter-spacing:-1.4px;margin:2px 0}h2{letter-spacing:-.7px;margin:0 0 14px}h3{margin:0 0 8px}button{background:var(--electric);color:var(--mist);border:0;border-radius:9px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:white;border:1px solid #d3d7df;color:var(--carbon)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:3px}.hero{background:var(--carbon);color:var(--mist);padding:30px;border-radius:18px;margin-bottom:20px}.hero h2{font-size:34px;max-width:650px;line-height:1.15}.hero em{color:var(--lime);font-style:normal}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px}.card{background:white;border:1px solid #dce0e5;border-radius:15px;padding:20px;margin-bottom:15px}.grid .card{margin:0}.metric{font-size:32px;font-weight:800;letter-spacing:-1px}.muted{color:var(--steel)}.tag{display:inline-block;background:#e7e9ff;color:#25369a;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700}.line{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #e2e5e9;padding:14px 0}.line:last-child{border:0}label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{display:block;width:100%;border:1px solid #aeb6c0;border-radius:8px;padding:12px;background:white;color:var(--carbon);font:inherit}input[type=checkbox]{display:inline;width:auto}form{max-width:760px}form button{margin-top:16px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bar{background:#e2e5e9;height:9px;border-radius:10px;overflow:hidden}.bar i{display:block;background:var(--violet);height:100%}.notice{background:#f0ebff;border-left:4px solid var(--violet);padding:12px;margin-bottom:15px}.participant{max-width:600px;margin:auto}.participant .hero{background:var(--violet)}a{color:var(--electric)}@media(max-width:760px){aside{position:static;width:100%;padding:15px}nav{display:flex;overflow:auto}nav button{white-space:nowrap}.logo{margin:0 0 10px}.foot,aside>small{display:none}main{margin:0;padding:18px}h1{font-size:25px}.hero h2{font-size:26px}header button{padding:10px;font-size:12px}}
+:root {
+  --ink: #022f2d;
+  --muted: #4a6361;
+  --forest: #1c3f3a;
+  --teal: #09877b;
+  --pressed: #036057;
+  --mint: #e7f7f5;
+  --line: #c9e2e0;
+  --paper: #f8fbfa;
+  --peach: #f7efe8;
+  --yellow: #fafaed;
+  --focus: #ff7e4d;
+  --small: 8px;
+  --medium: 12px;
+  --large: 18px;
+  font-family: "Radio Canada Big", Arial, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.5
+}
+
+* {
+  box-sizing: border-box
+}
+
+body {
+  margin: 0
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit
+}
+
+button,
+a {
+  touch-action: manipulation
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--small);
+  background: var(--teal);
+  color: white;
+  font-weight: 700;
+  padding: 10px 16px;
+  min-height: 42px
+}
+
+button:hover {
+  background: var(--pressed)
+}
+
+button.secondary {
+  background: white;
+  color: var(--pressed);
+  border: 1px solid var(--line)
+}
+
+button.secondary:hover {
+  background: var(--mint)
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px
+}
+
+a {
+  color: var(--pressed);
+  font-weight: bold
+}
+
+.skip {
+  position: fixed;
+  top: -5rem;
+  left: 1rem;
+  z-index: 3;
+  background: white;
+  padding: 12px
+}
+
+.skip:focus {
+  top: 0
+}
+
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 228px;
+  background: white;
+  border-right: 1px solid var(--line);
+  padding: 32px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: -1.8px;
+  color: var(--pressed);
+  font-size: 31px;
+  line-height: 1.15;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 26px
+}
+
+.brand b {
+  color: var(--ink);
+  font-weight: 500
+}
+
+.brand::after {
+  content: '';
+  display: block;
+  width: 29px;
+  height: 3px;
+  background: var(--focus);
+  margin-top: 7px
+}
+
+aside>label {
+  margin: 24px 0 5px;
+  font-size: 12px;
+  color: var(--muted)
+}
+
+nav {
+  display: grid;
+  gap: 4px;
+  margin: 25px 0
+}
+
+nav button {
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  padding-left: 16px;
+  border-left: 3px solid transparent
+}
+
+nav button:hover,
+nav .active {
+  background: var(--mint);
+  color: var(--pressed)
+}
+
+nav .active {
+  border-color: var(--teal)
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12px
+}
+
+main {
+  margin-left: 228px;
+  padding: 30px clamp(20px, 3.8vw, 62px) 60px;
+  max-width: 1620px
+}
+
+header,
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px
+}
+
+header {
+  margin-bottom: 24px
+}
+
+small {
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-weight: 750
+}
+
+header small {
+  color: var(--muted)
+}
+
+h1,
+h2,
+p {
+  margin: 0 0 12px
+}
+
+h1 {
+  font-size: clamp(29px, 3vw, 44px);
+  letter-spacing: -.05em;
+  line-height: 1.12;
+  margin: 5px 0 0
+}
+
+h2 {
+  font-size: 23px;
+  letter-spacing: -.045em;
+  line-height: 1.22
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--forest);
+  color: white;
+  border-radius: var(--large);
+  padding: 32px clamp(24px, 4vw, 50px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+  gap: 24px
+}
+
+.hero:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30% -12% -80% 54%;
+  background: repeating-radial-gradient(ellipse at 78% 48%, transparent 0 22px, #82c1af47 23px 24px, transparent 25px 39px);
+  transform: rotate(-27deg)
+}
+
+.hero small {
+  color: #bce6dc
+}
+
+.hero h2 {
+  font-size: clamp(30px, 3.2vw, 50px);
+  line-height: 1.04;
+  max-width: 550px;
+  margin: 14px 0
+}
+
+.hero p {
+  color: #d5e6e0
+}
+
+.hero button {
+  margin-top: 4px;
+  background: #e7f7f5;
+  color: var(--ink)
+}
+
+.datecard {
+  background: #fafaed;
+  color: var(--ink);
+  transform: rotate(7deg);
+  border-radius: 12px;
+  min-width: 106px;
+  text-align: center;
+  box-shadow: 7px 8px 0 #76afa3;
+  margin-right: 5%;
+  padding-bottom: 10px
+}
+
+.datecard span {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  background: #c7efea;
+  padding: 7px;
+  border-radius: 12px 12px 0 0;
+  font-weight: bold
+}
+
+.datecard strong {
+  display: block;
+  font-size: 51px;
+  line-height: 1.2;
+  letter-spacing: -3px
+}
+
+.datecard i {
+  font-size: 11px;
+  font-style: normal
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 28px
+}
+
+.metric,
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--medium)
+}
+
+.metric {
+  padding: 16px 20px;
+  display: grid
+}
+
+.metric b {
+  font-size: 30px;
+  letter-spacing: -.06em
+}
+
+.metric span,
+.sub,
+.empty {
+  color: var(--muted);
+  font-size: 14px
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 26px
+}
+
+.template {
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  padding: 19px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  border: 1px solid var(--line);
+  background: var(--mint);
+  border-radius: var(--medium)
+}
+
+.template.t1 {
+  background: var(--peach)
+}
+
+.template.t2 {
+  background: var(--yellow)
+}
+
+.template:hover {
+  color: var(--ink);
+  outline: 2px solid var(--teal);
+  background: #e0f3ef
+}
+
+.template strong {
+  font-size: 21px;
+  letter-spacing: -.04em;
+  margin: 10px 0 3px
+}
+
+.template>span:not(.art) {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400
+}
+
+.template>b {
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 13px;
+  color: var(--pressed)
+}
+
+.art {
+  width: 34px;
+  height: 24px;
+  position: absolute;
+  right: 15px;
+  top: 12px;
+  background: repeating-linear-gradient(120deg, transparent 0 4px, #09877b66 4px 7px);
+  border-radius: 0 15px
+}
+
+.t1 .art {
+  border-radius: 100%;
+  background: repeating-radial-gradient(circle, transparent 0 3px, #b35f1a88 4px 5px)
+}
+
+.t2 .art {
+  background: repeating-linear-gradient(45deg, #67835d77 0 3px, transparent 4px 8px);
+  border-radius: 14px 0
+}
+
+.panel {
+  padding: 22px 24px;
+  margin-bottom: 16px
+}
+
+.row {
+  padding: 14px 0;
+  border-top: 1px solid #e5eeec
+}
+
+.row:first-of-type {
+  border-top: 0
+}
+
+.actions {
+  justify-content: flex-start;
+  flex-wrap: wrap
+}
+
+.badge {
+  display: inline-block;
+  background: #e6f1ef;
+  color: #175d50;
+  font-weight: bold;
+  font-size: 12px;
+  border-radius: 30px;
+  padding: 4px 10px
+}
+
+.badge.amber {
+  background: #f7efe8;
+  color: #874012
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px
+}
+
+label,
+legend {
+  display: block;
+  font-weight: 600;
+  font-size: 14px
+}
+
+label {
+  margin: 12px 0
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #9fb9b5;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  margin-top: 4px;
+  min-width: 0
+}
+
+textarea {
+  min-height: 80px
+}
+
+aside select {
+  font-size: 14px
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-weight: 400
+}
+
+.check input {
+  width: auto;
+  accent-color: var(--teal)
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 6px 14px
+}
+
+.picker {
+  max-width: 620px;
+  margin-bottom: 20px
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(90px, 140px) 1fr;
+  gap: 9px
+}
+
+dt {
+  color: var(--muted)
+}
+
+dd {
+  margin: 0
+}
+
+#notice:not(:empty) {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  background: #e7f7f5;
+  color: var(--ink);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  margin: 0 0 12px;
+  padding: 10px 14px
+}
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: min(440px, 92vw);
+  color: var(--ink)
+}
+
+dialog::backdrop {
+  background: #183b3980
+}
+
+dialog canvas {
+  max-width: 100%
+}
+
+[hidden] {
+  display: none !important
+}
+
+@media(max-width:900px) {
+  aside {
+    width: 195px;
+    padding: 24px 12px
+  }
+
+  main {
+    margin-left: 195px;
+    padding: 24px 20px
+  }
+
+  .templates {
+    gap: 8px
+  }
+
+  .template {
+    padding: 14px
+  }
+
+  .art {
+    display: none
+  }
+}
+
+@media(max-width:720px) {
+  aside {
+    position: static;
+    width: 100%;
+    padding: 12px 16px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    border: 0;
+    border-bottom: 1px solid var(--line)
+  }
+
+  .brand {
+    font-size: 24px;
+    padding: 0;
+    border: 0
+  }
+
+  .brand:after {
+    display: none
+  }
+
+  aside>label {
+    position: absolute;
+    clip-path: inset(100%)
+  }
+
+  aside select {
+    width: 165px;
+    margin: 0
+  }
+
+  nav {
+    grid-column: 1/-1;
+    display: flex;
+    overflow: auto;
+    margin: 10px 0 0
+  }
+
+  nav button {
+    white-space: nowrap
+  }
+
+  footer {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 5px 0;
+    font-size: 11px
+  }
+
+  footer br {
+    display: none
+  }
+
+  footer br:after {
+    content: ' · '
+  }
+
+  main {
+    margin: 0;
+    padding: 20px 14px
+  }
+
+  header {
+    margin-bottom: 18px
+  }
+
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px
+  }
+
+  .metric {
+    padding: 12px
+  }
+
+  .templates,
+  .cols {
+    grid-template-columns: 1fr
+  }
+
+  .template {
+    padding: 14px 16px
+  }
+
+  .template strong {
+    margin: 4px 0
+  }
+
+  .template>b {
+    padding-top: 8px
+  }
+
+  .art {
+    display: block
+  }
+
+  .hero {
+    padding: 22px 18px
+  }
+
+  .datecard {
+    min-width: 68px;
+    margin: 0
+  }
+
+  .datecard strong {
+    font-size: 35px
+  }
+
+  .hero h2 {
+    font-size: 27px
+  }
+
+  .row {
+    align-items: flex-start;
+    flex-wrap: wrap
+  }
+
+  .panel {
+    padding: 17px
+  }
+
+  .actions {
+    gap: 6px
+  }
+
+  h1 {
+    font-size: 28px
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: -.9px
+}
+
+.brand img {
+  width: 89px;
+  height: auto
+}
+
+.brand b {
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+  font-size: 22px
+}
+
+.brand:after {
+  display: none
+}
+
+#scope-label {
+  margin-top: 10px
+}
+
+@media(max-width:720px) {
+  aside:has(#scope:not([hidden])) #scope {
+    grid-column: 2;
+    margin-top: 5px
+  }
+
+  .brand img {
+    width: 72px
+  }
+
+  .brand b {
+    font-size: 19px;
+    padding-left: 6px
+  }
+
+  .brand {
+    gap: 5px
+  }
+}
+
+@font-face {
+  font-family: "Radio Canada Big";
+  src: url("assets/radio-canada-big.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  padding: 0;
+  gap: 8px;
+  margin: 0 0 20px;
+  counter-reset: step
+}
+
+.steps li {
+  color: var(--muted);
+  padding: 8px 12px;
+  border-bottom: 3px solid var(--line);
+  font-size: 14px
+}
+
+.steps [aria-current] {
+  color: var(--pressed);
+  border-color: var(--teal);
+  font-weight: bold
+}
+
+.agenda-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0
+}
+
+.agenda-item button {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 5px 10px
+}
+
+.agenda-item:nth-child(2) button {
+  visibility: hidden
+}
+
+@media(max-width:720px) {
+  .steps {
+    gap: 3px
+  }
+
+  .steps li {
+    padding: 6px;
+    font-size: 12px
+  }
+}
