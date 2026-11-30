@@ -806,3 +806,38 @@ dialog canvas {
 .review-event {padding:16px 0;border-top:1px solid var(--line)}
 .panel details {margin:12px 0}
 .panel summary {color:var(--pressed);font-weight:600;cursor:pointer}
+
+.staff-workspace #app form {
+  display: grid;
+  gap: .85rem;
+  max-width: 36rem;
+  margin: 1rem 0;
+}
+.staff-workspace #app form button { justify-self: start; }
+.staff-workspace #app article + article { border-top: 1px solid #ccd8d4; padding-top: 1rem; }
+.staff-workspace [hidden] { display: none !important; }
+footer a { color: inherit; }
+
+.sign-in {
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--mint), var(--paper) 65%);
+}
+.sign-in aside {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 1.25rem clamp(1rem, 5vw, 4rem);
+  border: 0;
+  background: transparent;
+}
+.sign-in .brand { width: fit-content; padding: 0; border: 0; }
+.sign-in nav, .sign-in footer { display: none; }
+.sign-in main { max-width: 32rem; margin: 4vh auto; padding: 1rem; }
+.sign-in #app form > button { width: 100%; }
+.sign-in details { border-top: 1px solid var(--line); padding-top: 1rem; }
+.sign-in summary { color: var(--pressed); cursor: pointer; }
+.staff-directory { overflow-x: auto; }
+.staff-directory table { border-collapse: collapse; width: 100%; }
+.staff-directory th, .staff-directory td { padding: .75rem; text-align: left; border-bottom: 1px solid var(--line); }
+.staff-directory thead { background: var(--mint); }

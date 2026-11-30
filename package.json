@@ -1,0 +1,10 @@
+{
+  "name": "geojit-engage",
+  "private": true,
+  "scripts": {
+    "test": "node tests/staff-access.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14"
+  }
+}
