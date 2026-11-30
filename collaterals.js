@@ -15,15 +15,34 @@ function defaults(e,kind){
   return e.goal;
 }
 
+const creatives = {
+  banner: {headline:'Good questions start here.', copy:'Join the conversation about money, goals and investing.', caption:'Investor awareness programme', bg:'#123e39', ink:'#ffffff', accent:'#bce5ca'},
+  invite: {headline:'Let’s talk about investing.', copy:'Bring a question about saving, risk or getting started. Join a Geojit investor education session.', caption:'An invitation to learn', bg:'#f8e4d0', ink:'#40342f', accent:'#b95837'},
+  leaflet: {headline:'Three questions before you invest.', copy:'What am I saving for? When will I need the money? How much uncertainty can I accept?', caption:'Investor education', bg:'#e8f0dc', ink:'#263e30', accent:'#48785d'},
+  standee: {headline:'Welcome. Take a seat.', copy:'Bring your questions. Explore the basics of investing with Geojit.', caption:'Investor awareness programme', bg:'#dcedef', ink:'#163d47', accent:'#367983'}
+};
+
+// Original vector illustrations stay sharp at the full banner and standee sizes.
+function illustration(kind,accent) {
+  const drawings={
+    banner:'<circle cx="140" cy="64" r="29" fill="#efbc85"/><path d="M0 151Q84 30 207 131T360 86V190H0Z" fill="#54877a"/><path d="M0 172Q116 85 216 151T360 116V190H0Z" fill="#94c9b5"/><path d="M0 188Q140 137 245 174T360 155" fill="none" stroke="#e3edcb" stroke-width="4"/>',
+    invite:'<path d="M28 24h192q22 0 22 22v59q0 22-22 22H95l-45 33v-33H28q-20 0-20-22V46q0-22 20-22Z" fill="#c77a58"/><path d="M171 75h133q20 0 20 19v45q0 18-20 18h-13v26l-36-26h-84q-20 0-20-18V94q0-19 20-19Z" fill="#26665f"/><path d="M48 55h118M48 77h70M184 103h100M184 123h61" stroke="#fff2d7" stroke-width="6" stroke-linecap="round"/>',
+    leaflet:'<path d="M25 43q76-22 148 16 74-38 153-16v112q-78-18-153 16-75-34-148-16Z" fill="#658b70"/><path d="M42 28q72-16 131 18v108q-61-32-131-18Z" fill="#fff8db"/><path d="M173 46q68-34 138-18v108q-71-14-138 18Z" fill="#e4d59f"/><path d="M64 62q45-4 82 14m-82 10q39-3 76 12m58-24q44-19 82-17m-82 40q38-16 74-15" fill="none" stroke="#6a8567" stroke-width="4"/>',
+    standee:'<circle cx="238" cy="53" r="36" fill="#e9aa76"/><path d="M56 183V91a64 64 0 01128 0v92m-110 0V91a46 46 0 0192 0v92m-92 0h193" fill="none" stroke="'+accent+'" stroke-width="8"/><path d="M207 182q3-63 75-88-2 62-75 88" fill="#79a697"/><path d="M206 182q-3-43-33-61-6 40 33 61" fill="#366959"/>'
+  };
+  return drawings[kind];
+}
+function gallery(e,kind){
+  return '<div class="stock-grid creative-gallery">'+Object.entries(formats).map(([key,s])=>{
+    const job=e?.collaterals?.[key];
+    return '<button type="button" class="stock creative-card" data-action="collateral-format" data-value="'+key+'" aria-pressed="'+(kind===key)+'"><span class="creative-thumbnail" aria-hidden="true">'+
+      artwork(e,key,job?.headline,job?.copy)+'</span><span><b>'+s.name+'</b><small>'+s.size+(job?' · '+esc(job.stage):'')+'</small></span></button>';
+  }).join('')+'</div>';
+}
 export function collateralPage(e,kind){
-  const spec=formats[kind], job=e.collaterals?.[kind]||{};
-  const tiles=Object.entries(formats).map(([key,s])=>{
-    const item=e.collaterals?.[key];
-    return `<button type="button" class="stock" data-action="collateral-format" data-value="${key}" aria-pressed="${kind===key}">
-      <i class="stock-paper ${key}" aria-hidden="true"></i><span><b>${s.name}</b><small>${s.size}</small></span>
-      <span class="job-state">${esc(item?.stage||'Template')}</span></button>`;
-  }).join('');
-  return `<div class="stock-grid">${tiles}</div>
+  const spec=formats[kind],job=e?.collaterals?.[kind]||{};
+  if(!e)return gallery(null,kind)+'<section class="panel proof-panel"><div class="proof-heading"><h2>'+spec.name+'</h2><span>'+spec.size+'</span></div><div id="proof"></div><div class="actions"><button data-action="collateral-print">Print / Save PDF</button><button class="secondary" data-click="admin-page" data-page="Create event">Create event to personalise</button></div></section>';
+  return gallery(e,kind)+`
     <div class="print-workbench"><section class="panel"><h2>${spec.name}</h2>
     <form id="collateral-editor" data-event="${esc(e.id)}" data-kind="${kind}" data-version="${job.version||0}">
       <label>Headline<input name="headline" maxlength="160" placeholder="${esc(e.name)}" value="${esc(job.headline||'')}"></label>
@@ -62,33 +81,28 @@ function textBox(value,x,y,w,h,maxSize,weight,color){
   return `<text fill="${color}" font-size="${size}" font-weight="${weight}">${lines.map((line,i)=>`<tspan x="${x}" y="${y+size+i*size*1.2}">${esc(line)}</tspan>`).join('')}</text>`;
 }
 
-export function drawProof(e,form){
-  const kind=form.dataset.kind, spec=formats[kind], [w,h]=dimensions[kind];
-  const data=new FormData(form);
-  const title=data.get('headline').trim()||e.name, copy=data.get('copy').trim()||defaults(e,kind);
-  const pad=Math.round(w*.075), left=w-2*pad, banner=kind==='banner', standing=kind==='standee';
-  const top=banner?90:standing?185:105, foot=banner?120:standing?350:190, dark=kind!=='leaflet';
-  const ink=dark?'#ffffff':'#022f2d', soft=dark?'#c7efea':'#4a6361';
-  const theme={invite:'Event invitation',standee:'Welcome',leaflet:'Session guide',banner:e.theme||e.type}[kind];
-  const titleY=top+(banner?59:standing?148:82), titleH=banner?156:standing?310:145;
-  const bodyY=titleY+titleH+16, end=h-foot;
-  const date=readableDate(e.date)+' · '+e.zone;
-  const footY=end+pad*.46;
-  const logoWidth=banner?155:standing?175:125;
-  const circles=[0,1,2,3,4,5].map(i=>`<circle cx="${w*1.05}" cy="${top}" r="${w*(.15+i*.048)}" fill="none" stroke="${dark?'#39605b':'#bdded9'}" stroke-width="2"/>`).join('');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${spec.width}" height="${spec.height}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(spec.name)} preview" font-family="Radio Canada Big,Arial,sans-serif">
-    <rect width="${w}" height="${h}" fill="#ffffff"/>
-    <rect y="${top}" width="${w}" height="${end-top}" fill="${dark?'#1c3f3a':'#e7f7f5'}"/>
-    <svg y="${top}" width="${w}" height="${end-top}" overflow="hidden">${circles}</svg>
-    <image href="assets/geojit-logo.png" x="${pad}" y="${(top-logoWidth*76/294)/2}" width="${logoWidth}" height="${logoWidth*76/294}"/>
-    <rect x="${pad}" y="${top+(standing?55:22)}" width="32" height="4" fill="#ff7e4d"/>
-    ${textBox(theme,pad,top+(standing?74:32),left,standing?58:25,standing?30:17,600,soft)}
-    ${textBox(title,pad,titleY,left,titleH,banner?68:standing?70:49,700,ink)}
-    ${textBox(copy,pad,bodyY,left,end-bodyY-pad*.45,banner?36:standing?41:28,400,soft)}
-    ${textBox(date,pad,footY,left,foot*.29,banner?27:standing?36:22,700,'#022f2d')}
-    ${textBox(e.venue,pad,footY+foot*.32,left,foot*.32,banner?23:standing?33:21,400,'#4a6361')}
-    ${!banner?textBox(kind==='invite'?'To attend, contact Geojit · '+e.branches.join(' / '):e.format+' · '+e.language,pad,h-foot*.24,left,foot*.20,standing?26:15,600,'#036057'):''}
-    </svg>`;
+function artwork(e,kind,headline,message){
+  const c=creatives[kind],spec=formats[kind],[w,h]=dimensions[kind];
+  const pad=w*.065,banner=kind==='banner',tall=kind==='standee',head=banner?78:tall?124:84;
+  const end=e?h*(banner?.81:.78):h;
+  const title=head+(end-head)*.14, titleHeight=(end-head)*.27,copyY=title+titleHeight+9;
+  const artHeight=(end-head)*.32,artWidth=Math.min(w-pad*2,artHeight*360/190);
+  const titleText=headline?.trim()||e?.name||c.headline;
+  const bodyText=message?.trim()||(e?defaults(e,kind):c.copy);
+  const date=e?.date?readableDate(e.date)+(e.zone?' · '+e.zone:''):'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${spec.width}" height="${spec.height}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(spec.name)} artwork" font-family="Radio Canada Big,Arial,sans-serif">
+    <rect width="${w}" height="${h}" fill="white"/><image href="assets/geojit-logo.png" x="${pad}" y="${head*.21}" width="${head*2.1}" height="${head*.58}"/>
+    <rect y="${head}" width="${w}" height="${end-head}" fill="${c.bg}"/>
+    ${textBox(c.caption,pad,head+(end-head)*.045,w-pad*2,(end-head)*.08,banner?25:18,600,c.ink)}
+    ${textBox(titleText,pad,title,w-pad*2,titleHeight,banner?76:tall?77:56,700,c.ink)}
+    ${textBox(bodyText,pad,copyY,w-pad*2,end-artHeight-copyY-12,banner?33:tall?38:25,400,c.ink)}
+    <svg x="${(w-artWidth)/2}" y="${end-artHeight}" width="${artWidth}" height="${artHeight}" viewBox="0 0 360 190">${illustration(kind,c.accent)}</svg>
+    ${e?textBox(date,pad,end+10,w-pad*2,(h-end)*.39,banner?26:23,700,'#153c37')+textBox(e.venue,pad,end+(h-end)*.50,w-pad*2,(h-end)*.4,banner?25:22,500,'#375a54'):''}
+  </svg>`;
+}
+export function drawProof(e,form,kind=form?.dataset.kind){
+  const spec=formats[kind],data=form?new FormData(form):null;
+  const svg=artwork(e,kind,data?.get('headline'),data?.get('copy'));
   document.querySelector('#proof').innerHTML=svg;
   document.querySelector('#collateral-sheet').innerHTML=svg;
   document.querySelector('#collateral-size').textContent='@page { size: '+spec.width+' '+spec.height+'; margin: 0; }';

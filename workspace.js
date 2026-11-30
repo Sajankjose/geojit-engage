@@ -82,6 +82,7 @@ async function adminPageContent(me, staffHtml, assignmentHtml) {
   const eventList = events.map(e=>'<p>'+esc(e.name)+'</p>').join('') || text('No events yet.');
   if(adminPage==='Overview') return '<div class="metrics">'+metric('Events',events.length)+metric('Active staff',staff.filter(s=>s.active).length)+metric('Branches',branches.length)+'</div>'+
     panel('Event portfolio',eventList)+'<div class="actions"><button data-click="admin-page" data-page="Create event">Create event</button><button class="secondary" data-click="admin-page" data-page="Staff access">Manage staff</button></div>';
+  if(adminPage==='Print collaterals' && !events.length){workEvent=null;return collateralPage(null,stock);}
   try {
     await rpc('event_work',{eid:null});
   } catch(err) {
@@ -289,7 +290,7 @@ async function dashboard() {
   if (version === viewVersion) {
     root.innerHTML=html;
     const editor=$('#collateral-editor');
-    if(editor) { document.body.classList.add('print-collateral'); drawProof(workEvent,editor); }
+    if(editor || (profile?.role==='admin' && adminPage==='Print collaterals' && $('#proof'))) { document.body.classList.add('print-collateral'); drawProof(workEvent,editor,stock); }
   }
 }
 async function attendance(id) {
@@ -423,8 +424,8 @@ document.addEventListener('click', async ev => {
     if(b.dataset.click==='admin-page' && profile?.role==='admin' && adminPages.includes(b.dataset.page)) {
       adminPage=b.dataset.page; await dashboard(); return;
     }
-    if(b.dataset.action==='collateral-format' && Object.hasOwn(formats,b.dataset.value)) {stock=b.dataset.value; await dashboard(); return;}
-    if(b.dataset.action==='collateral-print') {drawProof(workEvent,$('#collateral-editor')); window.print(); return;}
+    if(b.dataset.action==='collateral-format' && Object.prototype.hasOwnProperty.call(formats,b.dataset.value)) {stock=b.dataset.value; await dashboard(); return;}
+    if(b.dataset.action==='collateral-print') {drawProof(workEvent,$('#collateral-editor'),stock); window.print(); return;}
     if(b.dataset.action==='remove-expense') {
       const budget=structuredClone(workEvent.budget);
       budget.expenses=budget.expenses.filter(x=>x.id!==b.dataset.value);
