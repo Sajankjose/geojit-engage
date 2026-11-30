@@ -34,10 +34,12 @@ import {
   personFor
 } from './participant.js';
 const $ = s => document.querySelector(s);
+const previewPage = new URLSearchParams(location.search).get('view');
+const previewRole = Object.keys(roles).find(r=>roles[r].includes(previewPage));
 const linked = new URLSearchParams(location.search).get('event');
 let db = read(),
-  role = linked ? 'Participant' : 'Marketing admin',
-  page = roles[role][0],
+  role = linked ? 'Participant' : previewRole || 'Marketing admin',
+  page = !linked && previewRole ? previewPage : roles[role][0],
   current = linked || db.events[0].id,
   editing = null,
   templateIndex = 0;

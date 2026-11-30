@@ -1,3 +1,6 @@
+import {budgetView, updateBudget} from './budget.js';
+import {collateralPage, drawProof, formats} from './collaterals.js';
+import {metric} from './ui.js';
 import {
   supabaseUrl,
   publishableKey
@@ -39,7 +42,80 @@ const text = msg => '<p>' + esc(msg) + '</p>';
 const rpc = (name, data = {}) => request('/rest/v1/rpc/engage_' + name, data);
 const read = table => request('/rest/v1/' + table);
 
+const adminPages = ['Overview','Events','Create event','Review queue','Event budget','Print collaterals','Attendance','Follow-ups','Templates','Communications','Analytics','Staff access','Event assignments','Demo tools'];
+let adminPage = 'Overview', eventId = '', stock = 'banner', workEvent;
+const previews = {'Events':'Events','Create event':'Event builder','Review queue':'Review queue','Event budget':'Event budget','Print collaterals':'Print collaterals',Attendance:'Attendance desk','Follow-ups':'Requests',Templates:'Templates',Communications:'Communications',Analytics:'Analytics'};
+const migrationURL = 'https://github.com/Sajankjose/geojit-engage/blob/main/supabase/migrations/20261130_admin_workspace.sql';
+function adminNavigation() {
+  $('#nav').insertAdjacentHTML('afterbegin', adminPages.map(page =>
+    '<button data-click="admin-page" data-page="'+esc(page)+'" class="'+(page===adminPage?'active':'')+'">'+esc(page)+'</button>').join(''));
+}
+function demoTools() {
+  return panel('Interactive walkthroughs', text('These tools use fictional records stored in this browser.')+
+    ['Event builder','Tool library','Presenter console','Projector','Participant hub','Host overview','Administration'].map(page =>
+    '<p><a href="?demo&amp;view='+encodeURIComponent(page)+'">'+esc(page==='Administration'?'Demo audit history':page)+'</a></p>').join(''));
+}
+async function adminPageContent(me, staffHtml, assignmentHtml) {
+  if(adminPage==='Staff access') return staffHtml;
+  if(adminPage==='Event assignments') return assignmentHtml || panel('Event assignments',text('Create an event and grant an employee the Event staff role to assign them.'));
+  if(adminPage==='Demo tools') return demoTools();
+  const eventList = events.map(e=>'<p>'+esc(e.name)+'</p>').join('') || text('No events yet.');
+  if(adminPage==='Overview') return '<div class="metrics">'+metric('Events',events.length)+metric('Active staff',staff.filter(s=>s.active).length)+metric('Branches',branches.length)+'</div>'+
+    panel('Event portfolio',eventList)+'<div class="actions"><button data-click="admin-page" data-page="Create event">Create event</button><button class="secondary" data-click="admin-page" data-page="Staff access">Manage staff</button></div>';
+  try {
+    await rpc('event_work',{eid:null});
+  } catch(err) {
+    if(err.code!=='PGRST202') throw err;
+    return panel('Database update required',text('Apply the admin workspace migration once in the Supabase SQL Editor to enable live event operations.')+'<a href="'+migrationURL+'">Open admin workspace SQL</a></p><p><a href="?demo&amp;view='+encodeURIComponent(previews[adminPage])+'">Try this feature with fictional data</a>');
+  }
+  events = await read('events?select=id,name,status,branch_id,review_note,starts_at,venue,archetype,format,modules,timezone&order=starts_at');
+  const eventSelect = select('Event','event_id',options(events));
+  const branchSelect = select('Branch','branch',options(branches));
+  if(adminPage==='Create event') {
+    const templates=await read('engage_templates?select=name&order=name');
+    return panel('Event details',form('admin_submit',branchSelect+field('Event name','title')+select('Template','kind',options([{name:'General IAP'},...templates],'name','name'))+field('Venue','venue_name')+field('Start (local time)','start_time','','datetime-local'),'Submit for regional review'));
+  }
+  if(adminPage==='Templates') {
+    const templates=await read('engage_templates?select=name&order=name');
+    return panel('Event templates',templates.map(t=>text(t.name)).join('')+form('template',field('Template name','name'),'Add template'));
+  }
+  if(adminPage==='Communications') {
+    const plans=await read('engage_campaigns?select=title,channel,scheduled_for,event_id&order=scheduled_for');
+    return panel('Campaign plans',plans.map(x=>text([x.title,x.channel,events.find(e=>e.id===x.event_id)?.name,new Date(x.scheduled_for).toLocaleString()].join(' · '))).join('')+
+      (events.length?form('campaign',eventSelect+field('Campaign name','title')+select('Channel','channel','<option>Email</option><option>SMS</option><option>WhatsApp</option>')+field('Planned time','scheduled_for','','datetime-local'),'Save plan'):text('Create an event to plan a campaign.')));
+  }
+  if(adminPage==='Analytics') {
+    const counts=await rpc('report');
+    return panel('Event participation',counts.map(x=>text((events.find(e=>e.id===x.event_id)?.name||'Event')+' · '+x.registrations+' registered · '+x.attendance+' attended')).join('')||text('No events to report.'));
+  }
+  if(adminPage==='Follow-ups') {
+    const [requests,people]=await Promise.all([rpc('followups'),rpc('branch_people')]);
+    return panel('Participant requests',requests.map(x=>'<h3>'+esc(x.name)+'</h3>'+text(x.topic)+badge(x.status)+form('outcome',hidden('request_id',x.id)+select('Status','next_status',['New','Contacted','Closed'].map(v=>'<option '+(v===x.status?'selected':'')+'>'+v+'</option>').join(''))+field('Outcome','call_note',x.outcome),'Save outcome')).join('')||text('No follow-ups.'))+
+      (people.length?panel('Assign a follow-up',form('request_help',select('Participant','rid',options(people.map(p=>({...p,name:p.name+' · '+p.event_name}))))+field('RM email','rm_email','','email')+field('Requested help','subject')+consent('Participant agreed to be contacted.') ,'Assign follow-up')):'');
+  }
+  if(adminPage==='Events' || adminPage==='Review queue') {
+    const queue=adminPage==='Review queue';
+    const list=queue?events.filter(e=>['Regional review','Compliance review','Head Office review'].includes(e.status)):events;
+    return panel(queue?'Pending approvals':'Event portfolio',list.map(e=>'<article><h3>'+esc(e.name)+'</h3>'+badge(e.status)+text([branches.find(b=>b.id===e.branch_id)?.name,e.venue,e.starts_at && new Date(e.starts_at).toLocaleString()].filter(Boolean).join(' · '))+(e.review_note?text(e.review_note):'')+
+      (queue && e.status==='Head Office review'?form('review',hidden('eid',e.id)+select('Decision','decision','<option value="approve">Approve and publish</option><option value="return">Request changes</option>')+field('Review note','note','','text',''),'Save decision'):'')+'</article>').join('')||text(queue?'No events awaiting review.':'No events yet.'));
+  }
+  if(!events.length) return panel(adminPage,text('Create an event to use this workspace.'));
+  const e=events.find(x=>x.id===eventId)||events[0];
+  eventId=e.id;
+  const picker='<label>Selected event<select id="admin-event">'+events.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===eventId?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
+  if(adminPage==='Attendance') return picker+'<button data-click="attendance" data-id="'+esc(e.id)+'">Open attendance desk</button>';
+  const assets=await rpc('event_work',{eid:e.id});
+  workEvent={...e,date:e.starts_at,zone:e.timezone||'Asia/Kolkata',type:e.archetype,goal:e.archetype,language:'',branches:branches.filter(b=>b.id===e.branch_id).map(b=>b.name),collaterals:{}};
+  for(const x of assets) {
+    const value={...x.payload,version:x.revision};
+    if(x.item==='budget') workEvent.budget=value; else workEvent.collaterals[x.item]=value;
+  }
+  if(adminPage==='Event budget') return picker+budgetView(workEvent,true);
+  return picker+(e.starts_at?collateralPage(workEvent,stock):text('A scheduled start date is required to print this event.'));
+}
+
 function clearSession() {
+  adminPage='Overview'; eventId=''; workEvent=null;
   ++viewVersion;
   session = profile = null;
   staff = events = branches = [];
@@ -66,7 +142,7 @@ async function request(path, body, method = body === undefined ? 'GET' : 'POST')
       clearSession();
       login();
     }
-    throw Error(data?.message || data?.msg || data?.error_description || 'Request failed. Please try again.');
+    throw Object.assign(Error(data?.message || data?.msg || data?.error_description || 'Request failed. Please try again.'), {code:data?.code});
   }
   return data;
 }
@@ -107,6 +183,9 @@ async function dashboard() {
   document.body.classList.remove('sign-in');
   const version = ++viewVersion;
   root.replaceChildren();
+  document.body.classList.remove('print-collateral');
+  $('#collateral-sheet').replaceChildren();
+  $('#collateral-size').textContent='';
   $('#nav').innerHTML = '<button data-click="reload">Refresh workspace</button><button data-click="logout">Sign out</button>';
   await refreshToken();
   await rpc('claim');
@@ -134,7 +213,11 @@ async function dashboard() {
         '<label>Branch (branch coordinators)<select name="branch"><option value="">Choose branch</option>' + options(branches) + '</select></label>' + field('Region (regional managers)', 'region_name', '', 'text', 'list="regions"') + '<datalist id="regions">' + options(branches, 'region', 'region') + '</datalist>' +
         select('Access', 'enabled', '<option value="true">Active</option><option value="false">Inactive</option>'), 'Save access') + text('Share this staff sign-in link with the employee after granting access.') + '<a href="mailto:?subject=Geojit%20Engage%20staff%20access&body=' + encodeURIComponent('Sign in with your approved work email at ' + location.origin + location.pathname + '?staff') + '">Email staff sign-in link</a>');
     const workers = staff.filter(s => s.role === 'event_staff' && s.active);
-    if (events.length && workers.length) html += panel('Event assignments', form('assign_event', select('Event', 'eid', options(events)) + select('Staff member', 'staff', options(workers, 'id', 'email')) + select('Assignment', 'assigned', '<option value="true">Assign</option><option value="false">Remove</option>'), 'Save assignment'));
+    let assignmentHtml='';
+    if (events.length && workers.length) assignmentHtml = panel('Event assignments', form('assign_event', select('Event', 'eid', options(events)) + select('Staff member', 'staff', options(workers, 'id', 'email')) + select('Assignment', 'assigned', '<option value="true">Assign</option><option value="false">Remove</option>'), 'Save assignment'));
+    adminNavigation();
+    $('#heading').textContent=adminPage==='Overview'?'Platform admin':adminPage;
+    html=await adminPageContent(me,html,assignmentHtml);
   } else if (me.role === 'rm') {
     const leads = await rpc('followups');
     html = panel('My follow-ups', leads.map(l => '<h3>' + esc(l.name) + '</h3>' + text(l.email + ' · ' + l.topic) + badge(l.status) + form('outcome', hidden('request_id', l.id) + select('Status', 'next_status', ['New', 'Contacted', 'Closed'].map(v => '<option ' + (v === l.status ? 'selected' : '') + '>' + v + '</option>').join('')) + field('Call outcome', 'call_note', l.outcome), 'Save outcome')).join('') || text('No follow-ups assigned.'));
@@ -167,7 +250,11 @@ async function dashboard() {
       return '<article>' + item + '</article>';
     }).join('') || text('No events in your assigned scope.'));
   }
-  if (version === viewVersion) root.innerHTML = html;
+  if (version === viewVersion) {
+    root.innerHTML=html;
+    const editor=$('#collateral-editor');
+    if(editor) { document.body.classList.add('print-collateral'); drawProof(workEvent,editor); }
+  }
 }
 async function attendance(id) {
   const rows = await rpc('attendance', {
@@ -177,6 +264,10 @@ async function attendance(id) {
     (events.find(e => e.id === id)?.status === 'Published' ? form('walkin', hidden('eid', id) + field('Walk-in name', 'attendee_name') + field('Work or personal email', 'address', '', 'email') + consent('Participant agreed to event registration.'), 'Register and check in') : ''));
 }
 document.addEventListener('change', event => {
+  if(event.target.id==='admin-event') {
+    eventId=event.target.value;
+    dashboard().catch(error=>{note.textContent=error.message;});
+  }
   if (event.target.matches('[data-show-password]')) {
     event.target.form.elements.password.type = event.target.checked ? 'text' : 'password';
   }
@@ -217,6 +308,19 @@ document.addEventListener('submit', async ev => {
       return;
     }
     await refreshToken();
+    if(f.dataset.budget || f.id==='collateral-editor') {
+      const revision=Number(f.dataset.version);
+      let kind=f.dataset.kind || 'budget', content;
+      if(kind==='budget') {
+        const copy=structuredClone(workEvent);
+        updateBudget(copy,f,d);
+        content=copy.budget;
+      } else content={headline:d.headline,copy:d.copy,quantity:Number(d.quantity),stage:d.stage};
+      await rpc('save_work',{eid:f.dataset.event,kind,expected:revision,content});
+      await dashboard();
+      note.textContent='Saved.';
+      return;
+    }
     if (a === 'access') {
       d.branch = d.staff_role === 'branch' ? d.branch || null : null;
       d.region_name = d.staff_role === 'regional' ? d.region_name.trim() : null;
@@ -244,7 +348,7 @@ document.addEventListener('submit', async ev => {
   }
 });
 document.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-click]');
+  const b = ev.target.closest('[data-click], [data-action="collateral-format"], [data-action="collateral-print"], [data-action="remove-expense"]');
   if (!b) return;
   note.textContent = '';
   b.disabled = true;
@@ -266,6 +370,17 @@ document.addEventListener('click', async ev => {
       return;
     }
     await refreshToken();
+    if(b.dataset.click==='admin-page' && profile?.role==='admin' && adminPages.includes(b.dataset.page)) {
+      adminPage=b.dataset.page; await dashboard(); return;
+    }
+    if(b.dataset.action==='collateral-format' && Object.hasOwn(formats,b.dataset.value)) {stock=b.dataset.value; await dashboard(); return;}
+    if(b.dataset.action==='collateral-print') {drawProof(workEvent,$('#collateral-editor')); window.print(); return;}
+    if(b.dataset.action==='remove-expense') {
+      const budget=structuredClone(workEvent.budget);
+      budget.expenses=budget.expenses.filter(x=>x.id!==b.dataset.value);
+      await rpc('save_work',{eid:workEvent.id,kind:'budget',expected:Number(b.dataset.version),content:budget});
+      await dashboard();return;
+    }
     if (b.dataset.click === 'attendance') await attendance(b.dataset.id);
     if (b.dataset.click === 'checkin') {
       await rpc('checkin', {
@@ -295,3 +410,5 @@ if (!supabaseUrl || !publishableKey) {
     if (!session) login();
   }
 }
+
+document.addEventListener('input', ev=>{if(ev.target.form?.id==='collateral-editor') drawProof(workEvent,ev.target.form);});

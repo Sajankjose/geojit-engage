@@ -62,3 +62,7 @@ Use **Save collateral** to retain the copy, print quantity and production status
 ## Event budget
 
 In **Event organiser → Event budget**, select an assigned event, set its INR budget and record planned and actual costs. Each expense includes a category, description and optional vendor and invoice reference. A blank actual remains pending. Marketing admin can inspect each event’s ledger, including after publication. The final approval records the budget totals at the time of publication.
+
+## Platform admin workspace
+
+After the staff access migration, apply `supabase/migrations/20261130_admin_workspace.sql` once in the project SQL Editor. This adds organisation-scoped admin access to events, budgets, artwork, reports, campaigns, attendance and consented follow-ups. Admin-created events enter regional review and require compliance review before final publication. The interactive presenter, projector, participant and host walkthroughs under Demo tools use browser-local fictional records. Campaign planning records intended communications only.
