@@ -42,13 +42,32 @@ const text = msg => '<p>' + esc(msg) + '</p>';
 const rpc = (name, data = {}) => request('/rest/v1/rpc/engage_' + name, data);
 const read = table => request('/rest/v1/' + table);
 
-const adminPages = ['Overview','Events','Create event','Review queue','Event budget','Print collaterals','Attendance','Follow-ups','Templates','Communications','Analytics','Staff access','Event assignments','Demo tools'];
+const adminGroups = {
+  'Event management': ['Events', 'Create event', 'Review queue', 'Event budget', 'Event assignments'],
+  'Engagement': ['Attendance', 'Follow-ups', 'Communications'],
+  'Resources': ['Templates', 'Print collaterals', 'Demo tools'],
+  'Administration': ['Staff access']
+};
+const adminPages = ['Overview', 'Analytics', ...Object.values(adminGroups).flat()];
 let adminPage = 'Overview', eventId = '', stock = 'banner', workEvent;
 const previews = {'Events':'Events','Create event':'Event builder','Review queue':'Review queue','Event budget':'Event budget','Print collaterals':'Print collaterals',Attendance:'Attendance desk','Follow-ups':'Requests',Templates:'Templates',Communications:'Communications',Analytics:'Analytics'};
 const migrationURL = 'https://github.com/Sajankjose/geojit-engage/blob/main/supabase/migrations/20261130_admin_workspace.sql';
 function adminNavigation() {
-  $('#nav').insertAdjacentHTML('afterbegin', adminPages.map(page =>
-    '<button data-click="admin-page" data-page="'+esc(page)+'" class="'+(page===adminPage?'active':'')+'">'+esc(page)+'</button>').join(''));
+  const nav = $('#nav');
+  const utilities = nav.innerHTML;
+  const link = page => '<button data-click="admin-page" data-page="'+esc(page)+'"'+
+    (page===adminPage?' class="active" aria-current="page"':'')+'>'+esc(page)+'</button>';
+  const groups = Object.entries(adminGroups).map(([label,pages]) =>
+    '<details class="nav-group"'+(pages.includes(adminPage)?' open':'')+'><summary>'+esc(label)+'</summary>'+
+    pages.map(link).join('')+(label==='Administration'?'<div class="nav-utilities">'+utilities+'</div>':'')+'</details>');
+  nav.innerHTML = '<button class="mobile-nav-toggle" aria-expanded="false" aria-controls="admin-menu">Menu</button>'+
+    '<div id="admin-menu">'+link('Overview')+groups.slice(0,3).join('')+link('Analytics')+groups[3]+'</div>';
+  const toggle = nav.querySelector('.mobile-nav-toggle');
+  toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded')!=='true'));
+  const sections = nav.querySelectorAll('.nav-group');
+  sections.forEach(section => section.addEventListener('toggle', () => {
+    if(section.open) sections.forEach(other => { if(other!==section) other.open=false; });
+  }));
 }
 function demoTools() {
   return panel('Interactive walkthroughs', text('These tools use fictional records stored in this browser.')+

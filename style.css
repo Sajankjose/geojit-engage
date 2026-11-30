@@ -841,3 +841,27 @@ footer a { color: inherit; }
 .staff-directory table { border-collapse: collapse; width: 100%; }
 .staff-directory th, .staff-directory td { padding: .75rem; text-align: left; border-bottom: 1px solid var(--line); }
 .staff-directory thead { background: var(--mint); }
+
+#admin-menu { display: grid; gap: 2px; }
+#admin-menu button, .nav-group summary { width: 100%; text-align: left; }
+.nav-group { border: 0; padding: 0; margin: 0; }
+.nav-group summary {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 42px; padding: 8px 12px 8px 19px; border-radius: var(--small);
+  color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none;
+}
+.nav-group summary::-webkit-details-marker { display: none; }
+.nav-group summary::after {
+  content: ''; width: 6px; height: 6px; margin-right: 4px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.nav-group[open] summary::after { transform: rotate(225deg); }
+.nav-group summary:hover, .nav-group[open] summary { color: var(--pressed); background: var(--mint); }
+#admin-menu .nav-group button { padding-left: 30px; min-height: 36px; }
+.nav-utilities { margin-top: 4px; border-top: 1px solid var(--line); }
+.mobile-nav-toggle { display: none; }
+@media (max-width:720px) {
+  nav:has(#admin-menu) { display: block; overflow: visible; margin: 0; }
+  .mobile-nav-toggle { display: block; }
+  .mobile-nav-toggle[aria-expanded="false"] + #admin-menu { display: none; }
+}
