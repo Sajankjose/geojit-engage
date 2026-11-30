@@ -865,3 +865,7 @@ footer a { color: inherit; }
   .mobile-nav-toggle { display: block; }
   .mobile-nav-toggle[aria-expanded="false"] + #admin-menu { display: none; }
 }
+
+/* Keep the content column aligned when switching between short and long pages. */
+html { scrollbar-gutter: stable; }
+.staff-workspace aside { scrollbar-gutter: stable; }

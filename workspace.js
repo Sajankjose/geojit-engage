@@ -53,9 +53,22 @@ const adminPages = ['Overview', 'Analytics', ...Object.values(adminGroups).flat(
 let adminPage = 'Overview', eventId = '', stock = 'banner', workEvent;
 const previews = {'Events':'Events','Create event':'Event builder','Review queue':'Review queue','Event budget':'Event budget','Print collaterals':'Print collaterals',Attendance:'Attendance desk','Follow-ups':'Requests',Templates:'Templates',Communications:'Communications',Analytics:'Analytics'};
 const migrationURL = 'https://github.com/Sajankjose/geojit-engage/blob/main/supabase/migrations/20261130_admin_workspace.sql';
+const utilityButtons = '<button data-click="reload">Refresh workspace</button><button data-click="logout">Sign out</button>';
 function adminNavigation() {
   const nav = $('#nav');
-  const utilities = nav.innerHTML;
+  if ($('#admin-menu')) {
+    nav.querySelectorAll('[data-page]').forEach(button => {
+      const current = button.dataset.page === adminPage;
+      button.classList.toggle('active', current);
+      if (current) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    const group = nav.querySelector('[aria-current="page"]')?.closest('details');
+    if (group) group.open = true;
+    nav.querySelector('.mobile-nav-toggle').setAttribute('aria-expanded','false');
+    return;
+  }
+  const utilities = utilityButtons;
   const link = page => '<button data-click="admin-page" data-page="'+esc(page)+'"'+
     (page===adminPage?' class="active" aria-current="page"':'')+'>'+esc(page)+'</button>';
   const groups = Object.entries(adminGroups).map(([label,pages]) =>
@@ -153,6 +166,7 @@ async function adminPageContent(me, staffHtml, assignmentHtml) {
 function clearSession() {
   adminPage='Overview'; eventId=''; workEvent=null;
   ++viewVersion;
+  root.inert=false; root.removeAttribute('aria-busy');
   session = profile = null;
   staff = events = branches = [];
   sessionStorage.removeItem(key);
@@ -216,29 +230,44 @@ async function refreshToken() {
   }
 }
 async function dashboard() {
-  document.body.classList.remove('sign-in');
   const version = ++viewVersion;
-  root.replaceChildren();
-  document.body.classList.remove('print-collateral');
-  $('#collateral-sheet').replaceChildren();
-  $('#collateral-size').textContent='';
-  $('#nav').innerHTML = '<button data-click="reload">Refresh workspace</button><button data-click="logout">Sign out</button>';
+  if (!$('#nav').childElementCount) $('#nav').innerHTML=utilityButtons;
+  root.setAttribute('aria-busy','true');
+  root.inert = true;
+  try {
+    await loadDashboard(version);
+  } finally {
+    if (version === viewVersion) {
+      root.removeAttribute('aria-busy');
+      root.inert = false;
+    }
+  }
+}
+async function loadDashboard(version) {
   await refreshToken();
   await rpc('claim');
   const [me] = await read('engage_staff?select=*&user_id=eq.' + encodeURIComponent(session.user.id));
   if (version !== viewVersion) return;
+  if (profile && (!me?.active || me.role !== profile.role || me.org_id !== profile.org_id)) {
+    root.replaceChildren();
+    $('#nav').replaceChildren();
+  }
   profile = me;
   if (!me?.active) {
+    document.body.classList.remove('sign-in');
+    $('#nav').innerHTML = utilityButtons;
     $('#heading').textContent = 'Access pending';
     root.innerHTML = text('Ask your platform admin to enable access for ' + session.user.email + '.');
     return;
   }
-  $('#heading').textContent = labels[me.role];
-  $('#context').textContent = session.user.email;
-  [events, branches] = await Promise.all([me.role === 'admin' ? rpc('admin_events') : read('events?select=id,name,status,branch_id,review_note,starts_at,venue&order=starts_at'), read('engage_branches?select=id,name,region&order=name')]);
+  const listings = await Promise.all([me.role === 'admin' ? rpc('admin_events') : read('events?select=id,name,status,branch_id,review_note,starts_at,venue&order=starts_at'), read('engage_branches?select=id,name,region&order=name')]);
+  if (version !== viewVersion) return;
+  [events, branches] = listings;
   let html = '';
   if (me.role === 'admin') {
-    staff = await read('engage_staff?select=id,email,role,branch_id,region,active&order=email');
+    const directoryRows = await read('engage_staff?select=id,email,role,branch_id,region,active&order=email');
+    if(version !== viewVersion) return;
+    staff = directoryRows;
     const directory = staff.map(person => {
       const scope = person.role === 'branch' ? branches.find(branch => branch.id === person.branch_id)?.name : person.region;
       return '<tr><th scope="row">' + esc(person.email) + '</th><td>' + esc(labels[person.role]) +
@@ -251,8 +280,6 @@ async function dashboard() {
     const workers = staff.filter(s => s.role === 'event_staff' && s.active);
     let assignmentHtml='';
     if (events.length && workers.length) assignmentHtml = panel('Event assignments', form('assign_event', select('Event', 'eid', options(events)) + select('Staff member', 'staff', options(workers, 'id', 'email')) + select('Assignment', 'assigned', '<option value="true">Assign</option><option value="false">Remove</option>'), 'Save assignment'));
-    adminNavigation();
-    $('#heading').textContent=adminPage==='Overview'?'Platform admin':adminPage;
     html=await adminPageContent(me,html,assignmentHtml);
   } else if (me.role === 'rm') {
     const leads = await rpc('followups');
@@ -288,6 +315,13 @@ async function dashboard() {
     }).join('') || text('No events in your assigned scope.'));
   }
   if (version === viewVersion) {
+    document.body.classList.remove('sign-in','print-collateral');
+    $('#collateral-sheet').replaceChildren();
+    $('#collateral-size').textContent='';
+    if(me.role==='admin') adminNavigation();
+    else $('#nav').innerHTML=utilityButtons;
+    $('#heading').textContent=me.role==='admin' && adminPage!=='Overview'?adminPage:labels[me.role];
+    $('#context').textContent=session.user.email;
     root.innerHTML=html;
     const editor=$('#collateral-editor');
     if(editor || (profile?.role==='admin' && adminPage==='Print collaterals' && $('#proof'))) { document.body.classList.add('print-collateral'); drawProof(workEvent,editor,stock); }
