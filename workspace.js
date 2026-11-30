@@ -1,3 +1,4 @@
+import {consoleView} from './live-session.js';
 import {budgetView, updateBudget} from './budget.js';
 import {collateralPage, drawProof, formats} from './collaterals.js';
 import {metric} from './ui.js';
@@ -44,7 +45,7 @@ const read = table => request('/rest/v1/' + table);
 
 const adminGroups = {
   'Event management': ['Events', 'Create event', 'Review queue', 'Event budget', 'Event assignments'],
-  'Engagement': ['Attendance', 'Follow-ups', 'Communications'],
+  'Engagement': ['Live sessions', 'Attendance', 'Follow-ups', 'Communications'],
   'Resources': ['Templates', 'Print collaterals', 'Demo tools'],
   'Administration': ['Staff access']
 };
@@ -105,11 +106,17 @@ async function adminPageContent(me, staffHtml, assignmentHtml) {
   }
   if(adminPage==='Analytics') {
     const counts=await rpc('report');
-    return panel('Event participation',counts.map(x=>text((events.find(e=>e.id===x.event_id)?.name||'Event')+' · '+x.registrations+' registered · '+x.attendance+' attended')).join('')||text('No events to report.'));
+    let sessions=[];
+    try {sessions=await rpc('session_report');} catch(error){if(error.code!=='PGRST202')throw error;}
+    return panel('Event participation',counts.map(x=>{
+      const extra=sessions.find(s=>s.event_id===x.event_id);
+      return '<article><h3>'+esc(events.find(e=>e.id===x.event_id)?.name||'Event')+'</h3>'+text(x.registrations+' registered · '+x.attendance+' attended')+
+        (extra?text(extra.participants+' activity participants · '+extra.feedback_count+' feedback responses · '+(extra.average_rating??'—')+' / 5 usefulness · '+extra.requests+' follow-ups · '+extra.queued+' messages queued'):'')+'</article>';
+    }).join('')||text('No events to report.'));
   }
   if(adminPage==='Follow-ups') {
     const [requests,people]=await Promise.all([rpc('followups'),rpc('branch_people')]);
-    return panel('Participant requests',requests.map(x=>'<h3>'+esc(x.name)+'</h3>'+text(x.topic)+badge(x.status)+form('outcome',hidden('request_id',x.id)+select('Status','next_status',['New','Contacted','Closed'].map(v=>'<option '+(v===x.status?'selected':'')+'>'+v+'</option>').join(''))+field('Outcome','call_note',x.outcome),'Save outcome')).join('')||text('No follow-ups.'))+
+    return panel('Participant requests',requests.map(x=>'<h3>'+esc(x.name)+'</h3>'+text(x.topic)+badge(x.status)+(x.status==='Withdrawn'?'':form('route_request',hidden('request_id',x.id)+field('Assign to RM email','rm_email','','email'),'Assign RM'))+(x.status==='Withdrawn'?'':form('outcome',hidden('request_id',x.id)+select('Status','next_status',['New','Contacted','Closed'].map(v=>'<option '+(v===x.status?'selected':'')+'>'+v+'</option>').join(''))+field('Outcome','call_note',x.outcome),'Save outcome'))).join('')||text('No follow-ups.'))+
       (people.length?panel('Assign a follow-up',form('request_help',select('Participant','rid',options(people.map(p=>({...p,name:p.name+' · '+p.event_name}))))+field('RM email','rm_email','','email')+field('Requested help','subject')+consent('Participant agreed to be contacted.') ,'Assign follow-up')):'');
   }
   if(adminPage==='Events' || adminPage==='Review queue') {
@@ -122,6 +129,15 @@ async function adminPageContent(me, staffHtml, assignmentHtml) {
   const e=events.find(x=>x.id===eventId)||events[0];
   eventId=e.id;
   const picker='<label>Selected event<select id="admin-event">'+events.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===eventId?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
+  if(adminPage==='Live sessions') {
+    const published=events.filter(x=>['Published','Live','Completed','Follow-up','Archived','Cancelled'].includes(x.status));
+    if(!published.length)return panel('Live sessions',text('Publish an event after its reviews to open participant registration and presenter controls.'));
+    const selected=published.find(x=>x.id===eventId)||published[0];
+    eventId=selected.id;
+    const choices='<label>Event<select id="admin-event">'+published.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===eventId?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
+    try{return choices+consoleView(selected,await rpc('session_manage',{eid:eventId}));}
+    catch(error){if(error.code!=='PGRST202')throw error;return panel('Activate live sessions','<a href="https://github.com/Sajankjose/geojit-engage/blob/main/supabase/migrations/20261130_live_sessions.sql">Open live sessions SQL</a>'+text('Run once in the project SQL Editor and refresh.'));}
+  }
   if(adminPage==='Attendance') return picker+'<button data-click="attendance" data-id="'+esc(e.id)+'">Open attendance desk</button>';
   const assets=await rpc('event_work',{eid:e.id});
   workEvent={...e,date:e.starts_at,zone:e.timezone||'Asia/Kolkata',type:e.archetype,goal:e.archetype,language:'',branches:branches.filter(b=>b.id===e.branch_id).map(b=>b.name),collaterals:{}};
@@ -265,6 +281,7 @@ async function dashboard() {
       if (report) item += text(report.registrations + ' registered · ' + report.attendance + ' attended');
       if ((me.role === 'regional' && e.status === 'Regional review') || (me.role === 'compliance' && e.status === 'Compliance review') || (me.role === 'marketing' && e.status === 'Head Office review')) item += form('review', hidden('eid', e.id) + select('Decision', 'decision', '<option value="approve">' + (me.role === 'marketing' ? 'Approve and publish' : me.role === 'regional' ? 'Forward to Compliance' : 'Forward to Head Office') + '</option><option value="return">Request changes</option>') + field('Review note (required for changes)', 'note', '', 'text', ''), 'Save decision');
       if (me.role === 'branch' && e.status === 'Changes requested') item += form('review', hidden('eid', e.id) + hidden('decision', 'resubmit') + field('Revised proposal', 'note'), 'Resubmit');
+      if (['marketing','event_staff'].includes(me.role) && ['Published','Live','Completed','Follow-up','Archived','Cancelled'].includes(e.status)) item+='<button data-click="session" data-id="'+esc(e.id)+'">Session console</button>';
       if (me.role === 'event_staff') item += '<button data-click="attendance" data-id="' + esc(e.id) + '">Open attendance desk</button>';
       return '<article>' + item + '</article>';
     }).join('') || text('No events in your assigned scope.'));
@@ -280,7 +297,7 @@ async function attendance(id) {
     eid: id
   });
   root.innerHTML = panel(events.find(e => e.id === id)?.name || 'Attendance', rows.map(r => '<p>' + esc(r.name) + ' ' + (r.checked_in_at ? 'Checked in' : '<button data-click="checkin" data-id="' + esc(r.id) + '" data-event="' + esc(id) + '">Check in</button>') + '</p>').join('') +
-    (events.find(e => e.id === id)?.status === 'Published' ? form('walkin', hidden('eid', id) + field('Walk-in name', 'attendee_name') + field('Work or personal email', 'address', '', 'email') + consent('Participant agreed to event registration.'), 'Register and check in') : ''));
+    (['Published','Live'].includes(events.find(e => e.id === id)?.status) ? form('walkin', hidden('eid', id) + field('Walk-in name', 'attendee_name') + field('Work or personal email', 'address', '', 'email') + consent('Participant agreed to event registration.'), 'Register and check in') : ''));
 }
 document.addEventListener('change', event => {
   if(event.target.id==='admin-event') {
@@ -327,6 +344,10 @@ document.addEventListener('submit', async ev => {
       return;
     }
     await refreshToken();
+    if(a==='reschedule'){
+      await rpc('session_manage',{eid:eventId,command:'reschedule',value:new Date(d.start_time).toISOString()});
+      await dashboard();note.textContent='Schedule updated.';return;
+    }
     if(f.dataset.budget || f.id==='collateral-editor') {
       const revision=Number(f.dataset.version);
       let kind=f.dataset.kind || 'budget', content;
@@ -367,7 +388,7 @@ document.addEventListener('submit', async ev => {
   }
 });
 document.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-click], [data-action="collateral-format"], [data-action="collateral-print"], [data-action="remove-expense"]');
+  const b = ev.target.closest('[data-session-command], [data-click], [data-action="collateral-format"], [data-action="collateral-print"], [data-action="remove-expense"]');
   if (!b) return;
   note.textContent = '';
   b.disabled = true;
@@ -389,6 +410,16 @@ document.addEventListener('click', async ev => {
       return;
     }
     await refreshToken();
+    if(b.dataset.click==='session'){
+      const e=events.find(x=>x.id===b.dataset.id);
+      eventId=e.id;root.innerHTML=consoleView(e,await rpc('session_manage',{eid:e.id}),profile.role);return;
+    }
+    if(b.dataset.sessionCommand){
+      if(b.dataset.sessionCommand==='cancel' && !window.confirm('Cancel this event and close registration?'))return;
+      const state=await rpc('session_manage',{eid:eventId,command:b.dataset.sessionCommand,value:b.dataset.value||''});
+      if(profile.role!=='admin'){root.innerHTML=consoleView(events.find(x=>x.id===eventId),state,profile.role);return;}
+      await dashboard();return;
+    }
     if(b.dataset.click==='admin-page' && profile?.role==='admin' && adminPages.includes(b.dataset.page)) {
       adminPage=b.dataset.page; await dashboard(); return;
     }

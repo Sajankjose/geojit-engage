@@ -7,7 +7,7 @@ const db = new PGlite(),
   sql = s => db.exec(s),
   q = async s => (await db.query(s)).rows;
 await sql("create role anon;create role authenticated;create schema auth;grant usage on schema auth to authenticated;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$");
-for (const p of ['supabase/schema.sql', 'supabase/migrations/20261130_staff_access.sql', 'supabase/migrations/20261130_admin_workspace.sql']) await sql(fs.readFileSync(p, 'utf8'));
+for (const p of ['supabase/schema.sql', 'supabase/migrations/20261130_staff_access.sql', 'supabase/migrations/20261130_admin_workspace.sql','supabase/migrations/20261130_live_sessions.sql']) await sql(fs.readFileSync(p, 'utf8'));
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, '0');
 await sql(`insert into public.organizations(id,name) values('${id(1)}','G');insert into engage_branches values('${id(2)}','${id(1)}','Kochi','South'),('${id(3)}','${id(1)}','Delhi','North');`);
 for (const [i, role] of ['admin', 'branch', 'regional', 'marketing', 'event_staff', 'rm', 'branch', 'compliance', 'rm'].entries()) {
@@ -71,4 +71,19 @@ await login(1);
 await assert.rejects(()=>sql(`select engage_save_work('${sample}','budget',1,'{}')`));
 assert.equal((await q(`select * from engage_event_work('${sample}')`)).length,0);
 console.log('PASS admin creation, financial record revisions, review stages and organisation boundaries');
+await login(0);
+const session=(await q(`select engage_session_manage('${eid}') as s`))[0].s;
+await sql("reset role;set role anon");
+const ticket=(await q(`select engage_session_register('${session.invitation}','Guest','guest@example.com',true) as token`))[0].token;
+await sql(`select engage_session_action('${session.invitation}','${ticket}','checkin','')`);
+await assert.rejects(()=>sql(`select engage_session_register('${session.projector}','Guest','guest2@example.com',true)`));
+await login(0);await sql(`select engage_session_manage('${eid}','start');select engage_session_manage('${eid}','activity','Live poll')`);
+await sql("reset role;set role anon");
+await sql(`select engage_session_action('${session.invitation}','${ticket}','answer','Very confident','Live poll');select engage_session_action('${session.invitation}','${ticket}','question','How does this work?')`);
+const screen=()=>q(`select engage_session_page('${session.projector}') as s`);
+assert.deepEqual((await screen())[0].s.questions,[]);
+await login(0);const pending=(await q(`select engage_session_manage('${eid}') as s`))[0].s.questions;
+await sql(`select engage_session_manage('${eid}','moderate','${pending[0].id}')`);
+assert.equal((await screen())[0].s.questions.length,1);
+console.log('PASS participant ticket, check-in, activity response, moderated projector and scoped session controls');
 await db.close();

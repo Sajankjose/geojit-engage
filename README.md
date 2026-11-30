@@ -66,3 +66,9 @@ In **Event organiser → Event budget**, select an assigned event, set its INR b
 ## Platform admin workspace
 
 After the staff access migration, apply `supabase/migrations/20261130_admin_workspace.sql` once in the project SQL Editor. This adds organisation-scoped admin access to events, budgets, artwork, reports, campaigns, attendance and consented follow-ups. Admin-created events enter regional review and require compliance review before final publication. The interactive presenter, projector, participant and host walkthroughs under Demo tools use browser-local fictional records. Campaign planning records intended communications only.
+
+### Live event delivery
+
+Apply `supabase/migrations/20261130_live_sessions.sql` after the admin workspace migration. Under **Engagement → Live sessions**, select a published event to obtain its participant link, QR code and projector link. Marketing and assigned event staff can use the session console from their event list. Participants register with event consent and retain their ticket in the current browser tab. Share the participant invitation for attendee access and the separate aggregate display link with hosts. Start the session to launch activities. The financial fitness reflection keeps individual answers in the browser. The projector displays approved questions and suppresses small response groups.
+
+Attendance, feedback and consented follow-ups use the same event registrations. Admins route a follow-up to an active RM who has signed in. Session history records staff controls. Registration adds confirmation and reminder entries to the communication outbox. Delivery through email, SMS, WhatsApp, MoEngage or D365 requires a separately configured provider or integration worker.

@@ -1,5 +1,7 @@
 const params = new URLSearchParams(location.search);
-if (params.has('staff') || (!params.has('demo') && !params.has('event'))) {
+if (params.has('session')) {
+  import('./public-session.js');
+} else if (params.has('staff') || (!params.has('demo') && !params.has('event'))) {
   import('./workspace.js');
 } else {
   import('./app.js');
